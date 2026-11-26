@@ -233,7 +233,7 @@ def levels(a):
     for k in range(4):
         print(f"  index {k} (byte 0x{1 << k:02x}, design {('  0.0', ' -3.5', ' -9.5', '  off')[k]} dB): "
               f"{out[k]:8.1f} counts  {db[k]:+6.1f} dB")
-    lad = [0.0, round(db[1], 1), round(db[2], 1), OFF_DB]
+    lad = [0.0, float(round(db[1], 1)), float(round(db[2], 1)), OFF_DB]
     warn = []                                   # design: 0 / -3.5 / -9.5 dB open-circuit, about 0 / -3.1 / -7.3 dB into 500 Ohm
     if not db[0] >= max(db[1:]) + 1:
         warn.append("index 0 is not the strongest - check the ladder / ADG729 1A-4A order (1A = ladder top, next to Ra)")
