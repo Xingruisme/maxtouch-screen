@@ -1,0 +1,98 @@
+
+===== simulated: as the earlier simulations
+SIM_ook_20bps_c0                         ook    20 bit/s  packets wrong  frozen  0  new  0  k-means  0  of 20   SER   0.0%   0.0%   0.2%   kappa 0
+SIM_ask2_20bps_c0                        ask2   20 bit/s  packets wrong  frozen  0  new  0  k-means  1  of 20   SER   0.2%   0.1%   1.6%   kappa 0.01
+SIM_ask4_20bps_c0                        ask4   20 bit/s  packets wrong  frozen  0  new  0  k-means  4  of 20   SER   0.7%   0.7%   7.9%   kappa 0.01
+SIM_ook_50bps_c0                         ook    50 bit/s  packets wrong  frozen  0  new  0  k-means  1  of 20   SER   0.1%   0.1%   4.5%   kappa 0
+SIM_ask2_50bps_c0                        ask2   50 bit/s  packets wrong  frozen  0  new  0  k-means 10  of 20   SER   3.0%   2.9%   8.9%   kappa 0.02
+SIM_ask4_50bps_c0                        ask4   50 bit/s  packets wrong  frozen  0  new  0  k-means  2  of 20   SER   1.4%   1.4%   9.8%   kappa 0.01
+
+                       frozen: SER   raw BER  post-FEC BER   PER        new: SER   raw BER  post-FEC BER   PER    k-means: SER   raw BER  post-FEC BER   PER
+ook    20 bit/s           0.00%     0.00%      0.00%      0/20           0.00%     0.00%      0.00%      0/20           0.21%     0.21%      0.00%      0/20   
+ook    50 bit/s           0.10%     0.05%      0.00%      0/20           0.10%     0.05%      0.00%      0/20           4.53%     4.48%      0.52%      1/20   
+ask2   20 bit/s           0.21%     0.21%      0.00%      0/20           0.10%     0.10%      0.00%      0/20           1.56%     1.56%      0.31%      1/20   
+ask2   50 bit/s           3.02%     3.02%      0.00%      0/20           2.86%     2.86%      0.00%      0/20           8.85%     8.85%      6.25%     10/20   
+ask4   20 bit/s           0.73%     0.36%      0.00%      0/20           0.73%     0.36%      0.00%      0/20           7.92%     3.96%      1.04%      4/20   
+ask4   50 bit/s           1.35%     0.68%      0.00%      0/20           1.35%     0.68%      0.00%      0/20           9.79%     4.95%      0.73%      2/20   
+all recordings:    frozen 0/120 packets wrong   new 0/120 packets wrong   k-means 18/120 packets wrong
+Saved ../../../../tmp/claude-1000/-home-semanticsignals-xingru/b62a0814-0e49-4700-b257-3d59374c10e0/scratchpad/n2_synth/case0_compare/ (recordings.csv, bitrates.csv, summary.json)
+
+===== simulated: strong signal (x8)
+SIM_ook_20bps_c0                         ook    20 bit/s  packets wrong  frozen  0  new  0  k-means  0  of 20   SER   0.0%   0.0%   0.2%   kappa 0
+SIM_ask2_20bps_c0                        ask2   20 bit/s  packets wrong  frozen  0  new  0  k-means  0  of 20   SER   0.3%   0.1%   1.8%   kappa 0.01
+SIM_ask4_20bps_c0                        ask4   20 bit/s  packets wrong  frozen  4  new  0  k-means  0  of 20   SER  15.0%   0.0%   4.3%   kappa 0.01
+SIM_ook_50bps_c0                         ook    50 bit/s  packets wrong  frozen  0  new  0  k-means  3  of 20   SER   0.1%   0.1%   4.4%   kappa 0.02
+SIM_ask2_50bps_c0                        ask2   50 bit/s  packets wrong  frozen  0  new  0  k-means 10  of 20   SER   2.5%   2.8%   9.5%   kappa 0.01
+SIM_ask4_50bps_c0                        ask4   50 bit/s  packets wrong  frozen  0  new  0  k-means  1  of 20   SER   2.1%   1.1%   9.2%   kappa 0.01
+
+                       frozen: SER   raw BER  post-FEC BER   PER        new: SER   raw BER  post-FEC BER   PER    k-means: SER   raw BER  post-FEC BER   PER
+ook    20 bit/s           0.00%     0.00%      0.00%      0/20           0.00%     0.00%      0.00%      0/20           0.16%     0.16%      0.00%      0/20   
+ook    50 bit/s           0.05%     0.10%      0.00%      0/20           0.10%     0.16%      0.00%      0/20           4.43%     4.48%      0.83%      3/20   
+ask2   20 bit/s           0.26%     0.26%      0.00%      0/20           0.10%     0.10%      0.00%      0/20           1.82%     1.82%      0.00%      0/20   
+ask2   50 bit/s           2.50%     2.45%      0.00%      0/20           2.76%     2.71%      0.00%      0/20           9.48%     9.43%      7.81%     10/20   
+ask4   20 bit/s          15.00%     7.50%      1.77%      4/20           0.00%     0.00%      0.00%      0/20           4.27%     2.14%      0.00%      0/20   
+ask4   50 bit/s           2.08%     1.15%      0.00%      0/20           1.15%     0.57%      0.00%      0/20           9.17%     4.79%      1.04%      1/20   
+all recordings:    frozen 4/120 packets wrong   new 0/120 packets wrong   k-means 14/120 packets wrong
+Saved ../../../../tmp/claude-1000/-home-semanticsignals-xingru/b62a0814-0e49-4700-b257-3d59374c10e0/scratchpad/n2_synth/case1_compare/ (recordings.csv, bitrates.csv, summary.json)
+
+===== simulated: 8 % amplitude fluctuation
+SIM_ook_20bps_c0                         ook    20 bit/s  packets wrong  frozen  0  new  0  k-means  0  of 20   SER   0.0%   0.0%   0.2%   kappa 0.08
+SIM_ask2_20bps_c0                        ask2   20 bit/s  packets wrong  frozen  1  new  0  k-means  0  of 20   SER   8.8%   0.1%   1.8%   kappa 0.08
+SIM_ask4_20bps_c0                        ask4   20 bit/s  packets wrong  frozen 20  new  0  k-means  0  of 20   SER  40.7%   0.2%   3.2%   kappa 0.08
+SIM_ook_50bps_c0                         ook    50 bit/s  packets wrong  frozen  0  new  0  k-means  1  of 20   SER   0.2%   0.0%   5.3%   kappa 0.08
+SIM_ask2_50bps_c0                        ask2   50 bit/s  packets wrong  frozen  2  new  0  k-means 11  of 20   SER   6.5%   3.9%   9.1%   kappa 0.08
+SIM_ask4_50bps_c0                        ask4   50 bit/s  packets wrong  frozen 11  new  0  k-means  5  of 20   SER  21.4%   3.5%  12.5%   kappa 0.08
+
+                       frozen: SER   raw BER  post-FEC BER   PER        new: SER   raw BER  post-FEC BER   PER    k-means: SER   raw BER  post-FEC BER   PER
+ook    20 bit/s           0.00%     0.00%      0.00%      0/20           0.00%     0.00%      0.00%      0/20           0.21%     0.21%      0.00%      0/20   
+ook    50 bit/s           0.16%     1.20%      0.00%      0/20           0.00%     0.00%      0.00%      0/20           5.26%     5.26%      0.21%      1/20   
+ask2   20 bit/s           8.80%     8.80%      0.21%      1/20           0.05%     0.05%      0.00%      0/20           1.82%     1.82%      0.00%      0/20   
+ask2   50 bit/s           6.51%     7.40%      0.94%      2/20           3.91%     3.91%      0.00%      0/20           9.11%     9.11%      7.19%     11/20   
+ask4   20 bit/s          40.73%    20.94%     38.44%     20/20           0.21%     0.10%      0.00%      0/20           3.23%     1.61%      0.00%      0/20   
+ask4   50 bit/s          21.35%    10.99%      7.92%     11/20           3.54%     1.77%      0.00%      0/20          12.50%     6.35%      2.92%      5/20   
+all recordings:    frozen 34/120 packets wrong   new 0/120 packets wrong   k-means 17/120 packets wrong
+Saved ../../../../tmp/claude-1000/-home-semanticsignals-xingru/b62a0814-0e49-4700-b257-3d59374c10e0/scratchpad/n2_synth/case2_compare/ (recordings.csv, bitrates.csv, summary.json)
+
+===== simulated: level ratios 0 / -2 / -6 dB
+SIM_ook_20bps_c0                         ook    20 bit/s  packets wrong  frozen  0  new  0  k-means  0  of 20   SER   0.0%   0.0%   0.2%   kappa 0.05
+SIM_ask2_20bps_c0                        ask2   20 bit/s  packets wrong  frozen  1  new  0  k-means  4  of 20   SER   9.0%   0.5%   4.3%   kappa 0.05
+SIM_ask4_20bps_c0                        ask4   20 bit/s  packets wrong  frozen 20  new  0  k-means  1  of 20   SER  54.7%   0.5%   8.5%   kappa 0.05
+SIM_ook_50bps_c0                         ook    50 bit/s  packets wrong  frozen  0  new  0  k-means  5  of 20   SER   0.2%   0.1%   5.3%   kappa 0.05
+SIM_ask2_50bps_c0                        ask2   50 bit/s  packets wrong  frozen 20  new  2  k-means 15  of 20   SER  24.5%   7.9%  12.1%   kappa 0.05
+SIM_ask4_50bps_c0                        ask4   50 bit/s  packets wrong  frozen 14  new  0  k-means 10  of 20   SER  25.0%   6.1%  17.5%   kappa 0.05
+
+                       frozen: SER   raw BER  post-FEC BER   PER        new: SER   raw BER  post-FEC BER   PER    k-means: SER   raw BER  post-FEC BER   PER
+ook    20 bit/s           0.00%     0.00%      0.00%      0/20           0.00%     0.00%      0.00%      0/20           0.21%     0.21%      0.00%      0/20   
+ook    50 bit/s           0.16%     0.26%      0.00%      0/20           0.05%     0.05%      0.00%      0/20           5.31%     5.31%      1.77%      5/20   
+ask2   20 bit/s           9.01%     9.01%      0.73%      1/20           0.47%     0.47%      0.00%      0/20           4.27%     4.27%      2.08%      4/20   
+ask2   50 bit/s          24.48%    27.40%     37.29%     20/20           7.92%     7.92%      0.52%      2/20          12.08%    12.08%     15.73%     15/20   
+ask4   20 bit/s          54.69%    28.75%     46.04%     20/20           0.52%     0.26%      0.00%      0/20           8.54%     4.27%      0.31%      1/20   
+ask4   50 bit/s          25.00%    13.12%     16.15%     14/20           6.15%     3.12%      0.00%      0/20          17.50%     9.32%      8.02%     10/20   
+all recordings:    frozen 55/120 packets wrong   new 2/120 packets wrong   k-means 35/120 packets wrong
+Saved ../../../../tmp/claude-1000/-home-semanticsignals-xingru/b62a0814-0e49-4700-b257-3d59374c10e0/scratchpad/n2_synth/case3_compare/ (recordings.csv, bitrates.csv, summary.json)
+
+===== simulated: strong, fluctuating, panel compresses
+SIM_ook_20bps_c0                         ook    20 bit/s  packets wrong  frozen  0  new  0  k-means  0  of 20   SER   0.0%   0.0%   0.1%   kappa 0.05
+SIM_ask2_20bps_c0                        ask2   20 bit/s  packets wrong  frozen  3  new  0  k-means  0  of 20   SER  11.6%   0.2%   1.7%   kappa 0.05
+SIM_ask4_20bps_c0                        ask4   20 bit/s  packets wrong  frozen 20  new  0  k-means  0  of 20   SER  53.3%   0.4%   4.7%   kappa 0.05
+SIM_ook_50bps_c0                         ook    50 bit/s  packets wrong  frozen  0  new  0  k-means  0  of 20   SER   0.0%   0.0%   2.7%   kappa 0.08
+SIM_ask2_50bps_c0                        ask2   50 bit/s  packets wrong  frozen 20  new  0  k-means 10  of 20   SER  19.4%   4.4%   9.4%   kappa 0.05
+SIM_ask4_50bps_c0                        ask4   50 bit/s  packets wrong  frozen 20  new  0  k-means  4  of 20   SER  27.0%   3.5%  10.9%   kappa 0.05
+
+                       frozen: SER   raw BER  post-FEC BER   PER        new: SER   raw BER  post-FEC BER   PER    k-means: SER   raw BER  post-FEC BER   PER
+ook    20 bit/s           0.00%     0.00%      0.00%      0/20           0.00%     0.00%      0.00%      0/20           0.05%     0.05%      0.00%      0/20   
+ook    50 bit/s           0.00%     0.00%      0.00%      0/20           0.00%     0.00%      0.00%      0/20           2.71%     2.71%      0.00%      0/20   
+ask2   20 bit/s          11.56%    11.56%      1.15%      3/20           0.16%     0.16%      0.00%      0/20           1.67%     1.67%      0.00%      0/20   
+ask2   50 bit/s          19.38%    23.59%     28.02%     20/20           4.38%     4.38%      0.00%      0/20           9.43%     9.43%      8.23%     10/20   
+ask4   20 bit/s          53.33%    30.52%     45.62%     20/20           0.42%     0.21%      0.00%      0/20           4.69%     2.34%      0.00%      0/20   
+ask4   50 bit/s          26.98%    21.41%     30.52%     20/20           3.54%     1.82%      0.00%      0/20          10.94%     5.62%      1.46%      4/20   
+all recordings:    frozen 63/120 packets wrong   new 0/120 packets wrong   k-means 14/120 packets wrong
+Saved ../../../../tmp/claude-1000/-home-semanticsignals-xingru/b62a0814-0e49-4700-b257-3d59374c10e0/scratchpad/n2_synth/case4_compare/ (recordings.csv, bitrates.csv, summary.json)
+
+packets wrong per simulated case (frozen / new / k-means, of the packets sent):
+  as the earlier simulations                  0    0   18   of 120
+  strong signal (x8)                          4    0   14   of 120
+  8 % amplitude fluctuation                  34    0   17   of 120
+  level ratios 0 / -2 / -6 dB                55    2   35   of 120
+  strong, fluctuating, panel compresses      63    0   14   of 120
+[/tmp/claude-1000/-home-semanticsignals-xingru/b62a0814-0e49-4700-b257-3d59374c10e0/scratchpad/n2_synth]
