@@ -7,10 +7,19 @@ Frame (--send): since 2026-11-24 evening the default is the i2o frame WITHOUT pr
 src 4, type 4, frame no. 4 | payload 20 | CRC-16, 48 info bits, rate-1/2 K=4 code, 96 symbols, nothing uncoded and
 nothing known to the receiver. --send i2o = the same frame behind its 32-symbol sync word (128 symbols, the default
 earlier that day), --send cc4 = the 256-symbol i2i frame of trx_psk_node. One session = one frame type.
-A frame without preamble is decoded by decode_trx_nopre (blind levels from the data symbols; the frozen decoders take
-every reference from the sync and cannot decode it). analyse --ignore-sync decodes recordings of frames WITH a sync the
-same way, as if the sync had not been sent (its symbols are never looked at) - the with / without comparison on one
-recording. The frame start comes from the known schedule in every case, as before.
+A frame without preamble is decoded by the blind level decoder (levels from the data symbols; the sync-based frozen
+decoders take every reference from the sync and cannot decode it). Since 2026-11-29 that is decode_trx_nopre2
+(trx-nopre-2, frozen, file hash NOPRE2_SHA below - the tool refuses to run if the file differs): every level, 'off'
+included, comes from the recording's own amplitudes, and the noise grows with the amplitude. decode_trx_nopre
+(trx-nopre-1, the blind decoder of every session before that) held 'off' near its nominal -40 dB and lost all OOK
+frames of a transmitter whose 'off' leaks (MSP430 board, 2026-11-29); it stays available as a baseline:
+--baseline-nopre1 decodes every such recording with it as well (extra table rows, result_nopre.json).
+Which decoder gave a result is in the record: the scheme name of every table row, 'decoder' / 'rules_sha' of every
+run in summary.json, blind_decoder / blind_rules_sha in summary.json and in each run's meta.json, and
+result_nopre2.json (decoder, rules_sha, frozen_at) in the run folder.
+analyse --ignore-sync decodes recordings of frames WITH a sync the same way, as if the sync had not been sent (its
+symbols are never looked at) - the with / without comparison on one recording. The frame start comes from the known
+schedule in every case, as before.
 
   OOK    1 state per symbol: state 1 = full level, state 0 = carrier off   (binary ASK at 100 % depth)
   2-ASK  1 state per symbol: state 1 = full level, state 0 = level index --ask2-index (default 2 = 33 %); the carrier
@@ -51,7 +60,7 @@ BER before / after FEC, symbol errors.
         per run: rx calibrates, prints >>> START TX NOW <<<, then Enter on the tx laptop within
         --start-window s (default 10). rx finds each frame start by correlating the known symbol levels (1 ms steps);
         the frozen decoders refine it as usual (meta.json: split_tx, start_corr).
-   python ask_trx_ber.py analyse data_maxtouch/stent_trx_<label>_ask*
+   python ask_trx_ber.py analyse data_maxtouch/stent_trx_<label>_ask*  [--baseline-nopre1]
    python ask_trx_ber.py synth  [--ladder-db 0,-9,-20,-40]                                    (simulated panel)
 Output: run folders data_maxtouch/stent_trx_<label>_{ook,ask2,ask4}_<baud>baud_c<k>_<time>/, session summary
 data_maxtouch/askber_<label>_<time>/ (summary.csv/json, frames.csv, table.html, ask2_vs_ask4.png/.pdf).
@@ -77,9 +86,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import stent_trx_ber as B                       # noqa: E402  (one_run, chunks, schedule, save_seq, synth_capture)
 import decode_trx_mfsk as MF                    # noqa: E402
-import decode_trx_nopre as NP                   # noqa: E402  (blind level decoder: frames without preamble)
+import decode_trx_nopre as NP                   # noqa: E402  (trx-nopre-1: the earlier blind decoder, now the baseline)
+import decode_trx_nopre2 as N2                  # noqa: E402  (trx-nopre-2, frozen: the blind decoder of the results)
 import i2o_frame as I2O                         # noqa: E402  (the short i2o frame; registers itself with the trx tables)
 I2O.register()
+NOPRE2_SHA = "baeac5b50c53"                     # decode_trx_nopre2.py as frozen on 2026-11-29
+if N2.RULES_SHA != NOPRE2_SHA or not N2.FROZEN:
+    raise SystemExit(f"decode_trx_nopre2.py is not the frozen decoder (file hash {N2.RULES_SHA}, frozen {NOPRE2_SHA}): "
+                     "restore the file (git checkout decode_trx_nopre2.py) - results must not come from an edited decoder")
 T, R, TV2, STX = B.D, B.R, B.TV2, B.STX
 FW_TAG = "ask2"                                 # TeensyTRX_ask2.ino identifies itself as "TeensyTRX ask2"
 DESIGN_DB = [0.0, -3.5, -9.5]                   # open-circuit ladder 100 / 67 / 33 % (plan / synth before a measurement)
@@ -94,12 +108,17 @@ SCHEMES = (("ook", "OOK, frozen tablet decoder"), ("ook", "OOK, level decoder M=
            ("ask2", "2-ASK (full / reduced level), level decoder M=2"), ("ask4", "4-ASK, level decoder M=4"),
            ("ook", "OOK, blind level decoder M=2"), ("ask2", "2-ASK (full / reduced level), blind level decoder M=2"),
            ("ask4", "4-ASK, blind level decoder M=4"))
-BLIND = {m: n for m, n in SCHEMES[4:]}          # no preamble (or sync ignored): decode_trx_nopre
+BLIND = {m: n for m, n in SCHEMES[4:]}          # trx-nopre-1 (decode_trx_nopre): the baseline rows, --baseline-nopre1
+BLIND2 = dict(ook="OOK, nopre-2 blind decoder", ask2="2-ASK, nopre-2 blind decoder",
+              ask4="4-ASK, nopre-2 blind decoder")                  # no preamble (or sync ignored): decode_trx_nopre2
+SCHEMES = SCHEMES + tuple(BLIND2.items())
 COLORS = {SCHEMES[0][1]: "#2a78d6", SCHEMES[1][1]: "#1baf7a", SCHEMES[2][1]: "#8e5bd0",
           SCHEMES[3][1]: "#eb6834", SCHEMES[4][1]: "#1baf7a", SCHEMES[5][1]: "#8e5bd0",
-          SCHEMES[6][1]: "#eb6834"}             # fixed per on-air scheme, never cycled
+          SCHEMES[6][1]: "#eb6834", BLIND2["ook"]: "#1baf7a", BLIND2["ask2"]: "#8e5bd0",
+          BLIND2["ask4"]: "#eb6834"}            # fixed per on-air scheme, never cycled; baseline rows are drawn dashed
 FRAMES = (I2O.KEY_NP, I2O.KEY, "cc4", "none_full")
 IGNORE_SYNC = False                             # analyse --ignore-sync
+BASELINE = False                                # --baseline-nopre1: trx-nopre-1 as well, wherever trx-nopre-2 decodes
 AS_RULES = dict(ook="ook", ask2="ook", ask4="fsk4")   # receiver rule set each run is decoded with
 
 
@@ -376,15 +395,38 @@ def decode_as(d, rules, which):
     return res
 
 
+def decode_nopre2(d):
+    """the frozen blind decoder on run folder d as it is (it takes M from the plan's ladder, so it needs no view);
+    result_nopre2.json carries decoder, rules_sha and frozen_at"""
+    res = N2.decode_run(d, write=False)
+    json.dump(res, open(os.path.join(d, "result_nopre2.json"), "w"), indent=1, default=float)
+    return res
+
+
+def decoder_stamp():
+    """what goes into a run's meta.json and the session summary: the blind decoder its results come from"""
+    return dict(blind_decoder=N2.VERSION, blind_rules_sha=N2.RULES_SHA, blind_frozen_at=N2.FROZEN_AT,
+                baseline_decoder=NP.VERSION if BASELINE else None, baseline_rules_sha=NP.RULES_SHA if BASELINE else None)
+
+
+def stamp_meta(d):
+    """add decoder_stamp() to a run folder's meta.json (single-laptop 'run': stent_trx_ber.one_run wrote it)"""
+    p = os.path.join(d, "meta.json")
+    meta = json.load(open(p))
+    json.dump(dict(meta, **decoder_stamp()), open(p, "w"), indent=1)
+
+
 def decode(d):
     meta = json.load(open(os.path.join(d, "meta.json")))
     mod = meta["modulation"]
     run_keys = [str(k) for k in np.load(os.path.join(d, "tx_seq.npz"))["keys"]]
     no_sync = [T.frame_layout(k)[0] == 0 for k in run_keys]
-    if mod in BLIND and (IGNORE_SYNC or any(no_sync)):
+    if mod in BLIND2 and (IGNORE_SYNC or any(no_sync)):
         if not IGNORE_SYNC and not all(no_sync):
             raise SystemExit(f"{d}: frames with and without preamble in one recording")
-        out = [(BLIND[mod], decode_as(d, AS_RULES[mod], "nopre"))]
+        out = [(BLIND2[mod], decode_nopre2(d))]
+        if BASELINE:
+            out.append((BLIND[mod], decode_as(d, AS_RULES[mod], "nopre")))
     elif mod == "ook":
         out = [(SCHEMES[0][1], decode_as(d, "ook", "tablet")), (SCHEMES[1][1], decode_as(d, "ook", "mfsk"))]
     elif mod == "ask2":
@@ -412,6 +454,7 @@ def collect(dirs):
                              symbol_errors=r.get("symbol_errors"), symbols=r.get("symbols_decoded"),
                              state_errors=r.get("state_errors"), state_symbols=r.get("state_symbols"),
                              frames_sent=len(keys_sent), frames_decoded=len(r.get("frames", [])),
+                             decoder=r.get("decoder"), rules_sha=r.get("rules_sha"),
                              ladder_db=meta["plan"].get("ladder_db"), levels_file=meta["plan"].get("levels_file")))
             for f in r.get("frames", []):
                 dd = f["decoders"][f["frame"]]
@@ -481,8 +524,9 @@ def plot(summ, path, title):
                 continue
             x = [xi[s["bit_rate"]] + (j - 1.5) * 0.08 for s in ss]
             col = COLORS[name]
+            ls = "--" if name in BLIND.values() else "-"            # trx-nopre-1 baseline rows: dashed
             if what == "per":
-                ax.plot(x, [s["per"] for s in ss], color=col, lw=2, marker="o", ms=5, label=name)
+                ax.plot(x, [s["per"] for s in ss], color=col, lw=2, ls=ls, marker="o", ms=5, label=name)
                 ax.fill_between(x, [s["per_lo"] for s in ss], [s["per_hi"] for s in ss], color=col, alpha=0.08, lw=0)
                 continue
             if what == "ser":
@@ -496,7 +540,7 @@ def plot(summ, path, title):
                 n = [max(s["pre_fec_bits" if what == "pre" else "post_fec_bits"], 1) for s in ss]
             y = [k / m for k, m in zip(e, n)]                       # linear axis: 0 errors sit on 0
             top = max(top, max(y))
-            ax.plot(x, y, color=col, lw=2, label=name)
+            ax.plot(x, y, color=col, lw=2, ls=ls, label=name)
             for xx, yy, k in zip(x, y, e):
                 ax.plot(xx, yy, ls="none", color=col, marker="v" if k == 0 else "o", ms=7 if k == 0 else 5.5,
                         mfc="white" if k == 0 else col)
@@ -531,6 +575,7 @@ def write(out, rows, runs, summ, extra):
             w = csv.DictWriter(f, fieldnames=list(data[0])); w.writeheader(); w.writerows(data)
     json.dump(dict(extra, mfsk_decoder=MF.VERSION, mfsk_rules_sha=MF.RULES_SHA, tablet_decoder=T.VERSION,
                    tablet_rules_sha=T.RULES_SHA, nopre_decoder=NP.VERSION, nopre_rules_sha=NP.RULES_SHA,
+                   **decoder_stamp(), baseline_nopre1=BASELINE,
                    sync_ignored=IGNORE_SYNC, runs=runs, summary=summ),
               open(os.path.join(out, "summary.json"), "w"), indent=1, default=float)
     pct = lambda e, n: "-" if not n else f"0/{n}" if e == 0 else f"{e}/{n} = {100 * e / n:.2g} %"
@@ -548,12 +593,13 @@ def write(out, rows, runs, summ, extra):
 
 
 def report(summ):
-    print(f"\n{'scheme':36s} {'bit/s':>5s} {'baud':>5s} {'frame':9s} {'PER':>12s} {'CRC ok':>7s} {'symbol err':>12s} "
+    w = max([36] + [len(s["scheme"]) for s in summ])
+    print(f"\n{'scheme':{w}s} {'bit/s':>5s} {'baud':>5s} {'frame':9s} {'PER':>12s} {'CRC ok':>7s} {'symbol err':>12s} "
           f"{'before FEC':>12s} {'after FEC':>11s} {'timing r':>8s}")
     for s in summ:
         sym = f"{s['symbol_errors']}/{s['symbols']}" if s["symbols"] else "-"
         tr = "" if s["timing_r"] is None else f"{s['timing_r']:.2f}"
-        print(f"{s['scheme'][:36]:36s} {s['bit_rate']:5g} {s['baud'] or 0:5.4g} {s['frame']:9s} "
+        print(f"{s['scheme']:{w}s} {s['bit_rate']:5g} {s['baud'] or 0:5.4g} {s['frame']:9s} "
               f"{s['packet_errors']:>3d}/{s['packets_sent']:<3d}{100 * s['per']:4.0f}% {s['crc_pass']:>3d}/{s['packets_sent']:<3d} "
               f"{sym:>12s} {s['pre_fec_errors']:>5d}/{s['pre_fec_bits']:<6d} {s['post_fec_errors']:>4d}/{s['post_fec_bits']:<6d} "
               f"{tr:>8s}")
@@ -567,6 +613,10 @@ def analyse(dirs, out, extra=None, title=None):
     write(out, rows or [dict(note="no decoded frames")], runs, summ, extra or {})
     plot(summ, os.path.join(out, "ask2_vs_ask4"), title or f"OOK vs 2-ASK vs 4-ASK, maXTouch tablet - {os.path.basename(out)}")
     report(summ)
+    if any(s["scheme"] in BLIND2.values() for s in summ):
+        print(f"blind decoder: {N2.VERSION} (frozen {N2.FROZEN_AT}, hash {N2.RULES_SHA})"
+              + (f"; baseline rows 'blind level decoder': {NP.VERSION} (hash {NP.RULES_SHA})" if BASELINE else
+                 "; --baseline-nopre1 adds the earlier blind decoder's rows"))
     print(f"\nSaved {os.path.relpath(out, HERE)}/ (summary.csv/json, frames.csv, table.html, ask2_vs_ask4.png/.pdf)")
 
 
@@ -586,6 +636,7 @@ def run(a):
                   f"{r['rate']:g} baud, chunk {r['chunk']}")
             d, stopped = B.one_run(tx, info, ba, r)
             if d:
+                stamp_meta(d)
                 done.append(d)
             if stopped:
                 print("  recording ended early (Ctrl+C or link lost) - stopping the session")
@@ -797,7 +848,7 @@ def rx_only(a):
                     seconds_planned=seconds, samples=int(len(t)), send=sl["keys"], seed=a.seed, seq_k=int(round(rate)),
                     chunk=r["chunk"], round0=r["rounds"][0], round1=r["rounds"][1],
                     frame_index0=int(sl["frame_index0"]), pb=None, calibration="finger-on", t_calibrated=t_cal,
-                    decoder_rules_sha=B.D.RULES_SHA, trx_shas=B.D.TRX_SHAS,
+                    decoder_rules_sha=B.D.RULES_SHA, trx_shas=B.D.TRX_SHAS, **decoder_stamp(),
                     tool_sha=__import__("hashlib").sha256(open(__file__, "rb").read()).hexdigest()[:12],
                     **B.SM.lead_touch(t, X, t_prompt, chip.names))
         d = B.run_dir(ba, mod, rate, r["chunk"])
@@ -875,6 +926,9 @@ def main():
                          "frame of trx_psk_node: SYNC64 + 96 info bits)")
     ap.add_argument("--ignore-sync", action="store_true",
                     help="analyse: decode frames that have a sync word as if it had not been sent (blind decoder)")
+    ap.add_argument("--baseline-nopre1", action="store_true",
+                    help="run / rx / analyse / synth: also decode with the earlier blind decoder trx-nopre-1 (baseline "
+                         "rows; the results come from the frozen trx-nopre-2 either way)")
     ap.add_argument("--rounds", type=int, default=50, help="frames per (scheme, bit rate) (default 50 since 2026-11-24 "
                                                            "= 4800 states without preamble; 25 before)")
     ap.add_argument("--seed", type=int, default=1027)
@@ -898,6 +952,8 @@ def main():
                     help="--auto: seconds between the end of one recording and the start of the next (both laptops)")
     STX.add_hw_args(ap)
     a = ap.parse_args()
+    global IGNORE_SYNC, BASELINE
+    BASELINE = a.baseline_nopre1
     a.schemes = [m.strip() for m in a.schemes.split(",") if m.strip()]
     if not a.schemes or any(m not in MODS for m in a.schemes):
         raise SystemExit(f"--schemes: choose from {','.join(MODS)}")
@@ -907,7 +963,6 @@ def main():
     if a.cmd == "send":
         send(a); return
     if a.cmd == "analyse":
-        global IGNORE_SYNC
         IGNORE_SYNC = a.ignore_sync
         dirs = sorted({d for p in a.what for d in glob.glob(p) if os.path.exists(os.path.join(d, "meta.json"))})
         keys = sorted({str(k) for d in dirs for k in np.load(os.path.join(d, "tx_seq.npz"))["keys"]})
