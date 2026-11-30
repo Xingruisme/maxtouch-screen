@@ -80,12 +80,54 @@ static int16_t i2c_read(uint8_t addr) { return (sim_adg && addr == 0x44) ? sim_b
 static uint32_t hw_measure_smclk(void) { return (uint32_t)(sim_smclk + 0.5); }
 static void hw_cap(uint16_t *buf, uint16_t n) {  // a square carrier at the ADC node, swing by the switch byte
   double half = sim_byte == 0x01 ? 775 : sim_byte == 0x02 ? 538 : sim_byte == 0x04 ? 310 : 0;
+  if (sim_n && dry_flag()) {                     // rehearsal: the timer only stamps the samples (msp_touch_rx.py raw):
+    static uint32_t tk = 0;                      // samples 8 us + 0..31 x 0.31 us apart, a 70.6 kHz burst train + noise
+    for (uint16_t k = 0; k < n; k++) {
+      tk += 128 + ((k * 5) & 31) * 5;
+      double t = tk / sim_smclk;
+      double v = 2048 + (fmod(t, 0.009) < 0.001 ? 12.0 * sin(2 * M_PI * 70600.0 * t) : 0.0) + 2.0 * ((rand() % 2001) / 1000.0 - 1.0);
+      buf[2 * k] = (uint16_t)(tk % sim_n); buf[2 * k + 1] = (uint16_t)lround(v);
+    }
+    return;
+  }
   for (uint16_t k = 0; k < n; k++) {
     uint16_t ph = sim_n ? (uint16_t)(rand() % sim_n) : 0;
     double v = 2048 + (sim_n ? (((ph + 17) % sim_n) < sim_n / 2 ? half : -half) : 0);
     v += 3.0 * ((rand() % 2001) / 1000.0 - 1.0) + 3.0 * ((rand() % 2001) / 1000.0 - 1.0);
     buf[2 * k] = ph; buf[2 * k + 1] = (uint16_t)lround(v);
   }
+}
+// ---- touch listener (rev 3): the samples come from --td-samples FILE (int16, ADC counts, one per sample tick, as
+// msp_touch_rx.py model writes them) or, without a file, from noise with a 70.6 kHz burst train that is 12 dB
+// stronger while --td-touch A:B (seconds after 'td on') says a finger is on. One block takes 10 ms of real time.
+static FILE    *td_file = nullptr;
+static double   td_touch_a = 1e9, td_touch_b = 1e9, td_t = 0, td_dt = 1.0 / 94316.0;
+static uint64_t td_k = 0;
+static timespec td_tb;
+static bool     td_eof = false;
+static void hw_td_start(uint16_t p) {
+  td_dt = p / sim_smclk; td_t = 0; td_k = 0; logev("td_start", p);
+  if (td_file) { rewind(td_file); td_eof = false; }
+  clock_gettime(CLOCK_MONOTONIC, &td_tb);
+}
+static void hw_td_stop(void) { logev("td_stop", 0); }
+static inline void hw_td_sync(void) {}
+static inline uint8_t hw_td_trig(void) { return 0; }
+static inline int16_t hw_td_read(void) {
+  td_t += td_dt; td_k++;
+  if (td_file) { int16_t v; if (fread(&v, 2, 1, td_file) == 1) return v; td_eof = true; return 2048; }
+  double burst = fmod(td_t, 0.009) < 0.001 ? 1.0 : 0.0;
+  double amp = (td_t >= td_touch_a && td_t < td_touch_b) ? 24.0 : 6.0;
+  double v = 2048 + burst * amp * sin(2 * M_PI * 70600.0 * td_t) + 2.5 * ((rand() % 2001) / 1000.0 - 1.0) * 1.7;
+  return (int16_t)lround(v);
+}
+static inline uint8_t uart_try_putc(uint8_t port, char c) { if (port == 0 && sim_fd >= 0) return write(sim_fd, &c, 1) == 1; return 1; }
+static inline void hw_td_block_end(void) {       // real time: the block's samples took td_k x td_dt seconds
+  if (td_file && !td_eof) return;                // a file is replayed as fast as the link takes it; after its end: 10 ms a block
+  if (td_file) { usleep(10000); return; }
+  timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
+  double el = (t.tv_sec - td_tb.tv_sec) + (t.tv_nsec - td_tb.tv_nsec) * 1e-9, want = td_k * td_dt;
+  if (want > el) usleep((useconds_t)((want - el) * 1e6));
 }
 static void hw_init(void);
 
@@ -116,6 +158,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--log") && i + 1 < argc) logp = argv[++i];
     else if (!strcmp(argv[i], "--smclk") && i + 1 < argc) sim_smclk = atof(argv[++i]);
     else if (!strcmp(argv[i], "--no-adg")) sim_adg = 0;
+    else if (!strcmp(argv[i], "--td-samples") && i + 1 < argc) { td_file = fopen(argv[++i], "rb"); if (!td_file) { perror("--td-samples"); return 1; } }
+    else if (!strcmp(argv[i], "--td-touch") && i + 1 < argc) { sscanf(argv[++i], "%lf:%lf", &td_touch_a, &td_touch_b); }
   }
   clock_gettime(CLOCK_MONOTONIC, &sim_t0);
   sim_fd = posix_openpt(O_RDWR | O_NOCTTY);
