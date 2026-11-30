@@ -10,6 +10,11 @@ transmitter behind it. Frames (--send, default i2o_np = the i2o frame without pr
 code, 96 symbols; i2o = with its 32-symbol sync; cc4 = the 256-symbol i2i frame), frame order and info bits
 (trx_psk_link_v2.build_seq, --seed), chunks, schedule words, recording (stent_trx_ber.one_run), run folders, decoders
 (frozen, unchanged) and the PER / BER tables are those of ask_trx_ber.py; nothing in the older tools is edited.
+Frames without preamble (i2o_np, the default) are decoded by the frozen blind decoder trx-nopre-2
+(decode_trx_nopre2.py, since 2026-11-29; ask_trx_ber.py checks its hash and writes decoder + hash into the run's
+meta.json, result_nopre2.json and the session summary). --baseline-nopre1 adds the earlier blind decoder
+(trx-nopre-1) as extra rows: on this board it loses every OOK frame, because 'off' (switch on VREF, carrier still
+running) leaves about -27 dB of the on level on the panel and trx-nopre-1 expects 'off' near -40 dB.
 
   OOK    state 1 = max level, state 0 = no carrier at E+ (switch on VREF)
   2-ASK  state 1 = max level, state 0 = level index --ask2-index (default 2 = min, R3)
@@ -28,8 +33,9 @@ What is different on this board
   - FSK on the panel is two LEVELS: the panel answers the two tones differently (2026-11 sweeps: 168 kHz is
     7-20 dB below 159.6 kHz). Frames with a sync (i2o, cc4) go to the frozen tablet decoder, which takes its
     threshold from the sync. Frames without (i2o_np) go to the blind level decoder with two levels, state 1 =
-    the stronger one; --fsk-db is its starting value for the weaker tone (it adapts within +-6 dB). If the panel
-    answers --fsk-zero more strongly than --carrier, swap the two frequencies.
+    the stronger one; trx-nopre-2 reads both levels off the recording, --fsk-db only shapes the template the frame
+    start is found with (and is the baseline decoder's starting value, +-6 dB). If the panel answers --fsk-zero
+    more strongly than --carrier, swap the two frequencies.
 
    python msp_trx_ber.py levels --current-ma 2.5          the 4 switch levels at A12, same set-up as the run
    python msp_trx_ber.py send   --current-ma 2.5 [--schemes ook,ask2,ask4,fsk] [--bitrates 40] [--bits 512]
@@ -37,7 +43,7 @@ What is different on this board
    python msp_trx_ber.py plan   [--bitrates 20,30,40,50,60] [--rounds 50] [--schemes ook,ask2,ask4,fsk]
    python msp_trx_ber.py run    --label body_msp --condition through_body --current-ma 2.5     (the user runs it)
    python msp_trx_ber.py rx / tx  ...                     the two-laptop set-up of ask_trx_ber.py, same rules
-   python msp_trx_ber.py analyse data_maxtouch/stent_trx_<label>_*
+   python msp_trx_ber.py analyse data_maxtouch/stent_trx_<label>_*  [--baseline-nopre1]
    python msp_trx_ber.py synth                            simulated panel (no hardware)
 --current-ma: the current of the max level, for the record and the IEC 60601-1 check (design: 2.5 mApp into 500 Ohm;
 'levels' prints the estimate for the real electrodes).
@@ -70,7 +76,8 @@ FSK_DB = -12.0
 DESIGN_DB = [0.0, -3.2, -8.0]                   # 3.3 Vpp through 820 Ohm / 1.4 k / 2.8 k into 500 Ohm
 MODS = ("ook", "ask2", "ask4", "fsk")
 FSK_TABLET = "FSK (two tones), frozen tablet decoder"
-FSK_BLIND = "FSK (two tones), blind level decoder M=2"
+FSK_BLIND = "FSK (two tones), blind level decoder M=2"         # trx-nopre-1: baseline rows (--baseline-nopre1)
+FSK_BLIND2 = "FSK, nopre-2 blind decoder"                       # trx-nopre-2 (frozen): the results
 BOARD = dict(smclk=float(MTX.SMCLK_NOM), measured=False)       # the clock of the board that is connected (tx side)
 
 
@@ -162,7 +169,9 @@ def hint_fsk(dirs):
     """an FSK recording decoded upside down (more than half the states wrong) = the panel answers the state-0 tone
     more strongly than the state-1 tone"""
     for d in dirs:
-        f = os.path.join(d, "result_nopre.json")
+        f = os.path.join(d, "result_nopre2.json")
+        if not os.path.exists(f):
+            f = os.path.join(d, "result_nopre.json")
         if not os.path.exists(f):
             continue
         r = json.load(open(f))
@@ -177,10 +186,11 @@ def patch():
     A.STX = B.STX = MTX
     A.FW_TAG, A.DESIGN_DB, A.MODS = FW_TAG, DESIGN_DB, MODS
     A.MOD_NAME["fsk"] = "FSK"
-    A.SCHEMES = tuple(A.SCHEMES) + (("fsk", FSK_TABLET), ("fsk", FSK_BLIND))
+    A.SCHEMES = tuple(A.SCHEMES) + (("fsk", FSK_TABLET), ("fsk", FSK_BLIND), ("fsk", FSK_BLIND2))
     A.BLIND["fsk"] = FSK_BLIND
+    A.BLIND2["fsk"] = FSK_BLIND2
     A.AS_RULES["fsk"] = "fsk"
-    A.COLORS[FSK_TABLET] = A.COLORS[FSK_BLIND] = "#eda100"      # fixed per on-air scheme, as the others
+    A.COLORS[FSK_TABLET] = A.COLORS[FSK_BLIND] = A.COLORS[FSK_BLIND2] = "#eda100"   # fixed per on-air scheme
     A.schedule = B.schedule = schedule
     A.ber_args, A.need_current, A.open_ask, A.decode, A.analyse = ber_args, need_current, open_board, decode, analyse
 
@@ -339,6 +349,9 @@ def main():
     ap.add_argument("--ladder-db", help="override: 4 levels [dB], max first, e.g. 0,-3.2,-8,-40")
     ap.add_argument("--send", default=I2O.KEY_NP, help="frame type: i2o_np (default, no preamble, 96 symbols), i2o, cc4")
     ap.add_argument("--ignore-sync", action="store_true", help="analyse: decode frames with a sync as if it had not been sent")
+    ap.add_argument("--baseline-nopre1", action="store_true",
+                    help="run / rx / analyse / synth: also decode with the earlier blind decoder trx-nopre-1 (baseline "
+                         "rows; the results come from the frozen trx-nopre-2 either way)")
     ap.add_argument("--rounds", type=int, default=50, help="frames per (scheme, bit rate) (default 50)")
     ap.add_argument("--seed", type=int, default=1027)
     ap.add_argument("--current-ma", type=float, help="current of the max level (required for levels / send / run / tx)")
@@ -357,6 +370,7 @@ def main():
     ap.add_argument("--gap", type=float, default=30.0, help="--auto: seconds between recordings (both laptops)")
     MTX.add_hw_args(ap)
     a = ap.parse_args()
+    A.BASELINE = a.baseline_nopre1
     a.schemes = [m.strip() for m in a.schemes.split(",") if m.strip()]
     if not a.schemes or any(m not in MODS for m in a.schemes):
         raise SystemExit(f"--schemes: choose from {','.join(MODS)}")

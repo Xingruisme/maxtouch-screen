@@ -3,8 +3,15 @@
 Blind level decoder, second version (trx-nopre-2) for trx frames without a preamble on the maXTouch tablet:
 OOK / 2-ASK (M = 2) and 4-ASK (M = 4). Written 2026-11-25 after decode_trx_nopre (trx-nopre-1) lost whole recordings.
 
-STATUS: CANDIDATE, NOT FROZEN (FROZEN below). It has only seen the recordings listed under 'Development data'. It
-is to be frozen - this file's hash recorded, no further edits - before an independent validation set is recorded.
+STATUS: FROZEN 2026-11-29 (FROZEN / FROZEN_AT below) - no further edits; a change is a new file and a new VERSION.
+The hash of this file (RULES_SHA) is recorded in nopre2_compare.py (FROZEN_SHA, checked on every comparison) and in
+every comparison's summary.json. Rules P1, P3 - P8 are exactly those of the candidate of 2026-11-25 (git 3e27d35);
+the one change at the freeze is the second sentence of P2 (frames this decoder cannot map are skipped instead of
+refusing the recording), which changes nothing on a recording that has only bpsk-mapped frames.
+Why frozen now: on 2026-11-29 trx-nopre-1 lost every OOK frame of the first MSP430 direct-contact session (the
+carrier leaks through the open level switch: 'off' = -27 dB of the on level = 40 lead sigma, while N4 holds 'off'
+at or below -34 dB) - failure b) below from the other side. Rule P5 takes the off level from the data, so the
+candidate needed no change for it.
 
 What was wrong with trx-nopre-1 (decode_trx_nopre.py, unchanged, still the reference):
  a) Levels start from the NOMINAL ladder x the top level and EM is clamped around that start. The real level ratios
@@ -24,6 +31,9 @@ Rules (RULES_SHA below):
      trx-nopre-1 (N1). NOTE: the symbol timing still comes from the known schedule (the 'known-timing' convention
      of every PER test here: decode_trx_tablet rule 3); it is the one thing not estimated blind.
  P2  body symbols = every frame's symbols after its sync (all of them without one); only they are used (as N2).
+     A frame that is not bpsk-mapped, is paired or is not aligned to the symbol (the differential 'none' /
+     'none_full' frames of the stent_trx_ber sessions) is skipped altogether: not decoded, not counted, and its
+     symbols are not used for the levels (res["frames_skipped"]). A recording without any other frame is refused.
  P3  per symbol an amplitude estimate r = sqrt(2 (mean a^2 - 1)) (as N3).
  P4  noise model, signal dependent: a scan of level B is a = |B cos(phase) + n|, n ~ N(0, s^2),
          s^2 = 1 + (kappa a)^2      (1 = the background noise, in lead sigmas; kappa a = fluctuation that grows
@@ -47,6 +57,14 @@ Nothing above uses the sent bits. They are used only AFTER decoding, to count er
 Development data (seen while writing these rules, so not evidence):
   the 30 recordings of askber_ankle_sitting_still_i2onp_1mA_20261124_195537 (through body), the simulated panel of
   ask_trx_ber.py synth and nopre2_compare.py's stress simulations.
+Seen before the freeze with the rules already fixed (2026-11-29; the rules were not changed for them, but the
+decision to freeze was taken knowing these results - so a check, not an independent validation):
+  every other complete stent_trx_* recording with a sent sequence up to 2026-11-29, about 400 recordings
+  (nopre2_compare.py all -> data_maxtouch/nopre2cmp_all_*). Independent validation = recordings made after the freeze.
+Known limits at the freeze (same comparison): with closely spaced levels (2-ASK, 4-ASK) the kappa the likelihood
+picks (0.05 - 0.08) costs symbol errors against kappa = 0 (about 1.3x / 2.3x the symbol errors of trx-nopre-1 on the
+2026-11-24 through-body recordings, packet errors equal within 1 of 500); kappa sits at the upper end of KAPPAS in
+part of the two-tone FSK recordings.
 Output: nothing is written into a run folder unless write=True (then result_nopre2.json - a new file; the results
 of the other decoders are never touched).
 """
@@ -68,7 +86,8 @@ I2O.register()
 MF, T = NP1.MF, NP1.T
 R, TV2 = T.R, T.TV2
 VERSION = "trx-nopre-2"
-FROZEN = False                                  # set True (and never edit again) before the validation recordings
+FROZEN = True                                   # frozen: never edit this file again
+FROZEN_AT = "2026-11-29"                        # before any validation recording
 RULES_SHA = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()[:12]
 KAPPAS = (0.0, 0.01, 0.02, 0.03, 0.05, 0.08, 0.12, 0.18, 0.25)
 CLAMP_DB = 3.0
@@ -191,24 +210,26 @@ def decode_run(d, write=False):
     tau, eps, r_time = T.timing_keyed(t, y, meta["t_first"], Ts, 10 ** (lad[lv_all] / 20))
     node_scans = {j: MF.symbol_scans(t, MF.scan_feature(X, j, lead), tau, Ts, eps, n) for j in top}
     names = R.node_names(meta)
-    body = []
+    body, skipped = [], 0
     for i in range(len(enc)):
         key = keys[enc[i]]
         s0, L = int(start[i]), int(length[i])
         nsync, pair, mapping, _ = T.frame_layout(key)
-        if pair or mapping != "bpsk":
-            raise ValueError(f"frame {key}: only bpsk-mapped, unpaired frames (body state = code bit)")
-        if s0 % per or L % per or nsync % per:
-            raise ValueError(f"frame {i} not aligned to {per}-state symbols")
+        if pair or mapping != "bpsk" or s0 % per or L % per or nsync % per:
+            skipped += 1                        # P2: not a frame this decoder can map (body state = code bit)
+            continue
         if (s0 + L) // per <= n:
             body.append((i, (s0 + nsync) // per, (L - nsync) // per, nsync))
+    if not body:
+        raise ValueError(f"{d}: no bpsk-mapped, unpaired, aligned frame ({skipped} frames skipped)")
     in_body = np.zeros(n, bool)
     for _, b0, nb, _ in body:
         in_body[b0:b0 + nb] = True
     ib = np.where(in_body)[0]
     fit = {j: fit_recording([node_scans[j][k] for k in ib], M) for j in top}
     sc0 = node_scans[top[0]]
-    res = dict(decoder=VERSION, frozen=FROZEN, rules_sha=RULES_SHA, run=os.path.basename(os.path.normpath(d)),
+    res = dict(decoder=VERSION, frozen=FROZEN, frozen_at=FROZEN_AT, rules_sha=RULES_SHA, frames_skipped=skipped,
+               run=os.path.basename(os.path.normpath(d)),
                modulation=meta["modulation"], M=M, baud=1 / Ts, bits_per_symbol=per, bit_rate=per / Ts,
                nodes=[names[j] for j in top], symbols=n, scans_per_symbol=float(np.mean([len(x) for x in sc0])),
                delay_ms=(tau - meta["t_first"]) * 1e3, clock_ppm=eps * 1e6, timing_r=r_time,
