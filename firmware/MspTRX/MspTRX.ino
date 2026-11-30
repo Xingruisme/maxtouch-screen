@@ -51,6 +51,30 @@
     fs   fs hold <s>   fs hang     fail-safe status / cw hold time / test: stop the main loop (the watchdog resets)
     wave, psk, mono, pb*   answered so that an old tool gets a clear refusal
 
+  REV 3 (2026-11-29): TOUCH LISTENER 'td' - receive only, for the touch-triggered link. NOT RUN ON HARDWARE YET
+  (compiled, PC simulation, and its arithmetic checked sample by sample against msp_touch_rx.py's model).
+    td on [f0_hz]   listen for the tablet's drive signal (default 70600 Hz) at the receive pin A12; nothing is driven:
+                    P1.3 and the level switch stay as they are in idle. Refused while anything is sent.
+    td off          stop listening.   td   status.   ANY other command (except ka) stops the listener first, so every
+                    BER command behaves exactly as in rev 2.
+    td m <3|5|7>   td piece <groups 1-8> <pieces 1-250>   td thr <on> <off>   td deb <on> <off>   td hold <blocks>
+    td rep <0|1>    parameters (only while not listening); defaults in the td_* variables below.
+  How: timer TA1 (the carrier timer, free while nothing is sent) paces the ADC at fs = 4 x f0 / m (m = 3: 94 kHz, one
+  sample per ~170 CPU cycles), so the drive signal - and its odd harmonics - fold onto fs / 4, where a quadrature
+  detector needs no multiplication: I += x0 - x2, Q += x1 - x3. A PIECE is 'groups' x 4 samples (6 x 4 = 0.25 ms,
+  +-2 kHz wide, as the Teensy detector's 250-sample pieces); a BLOCK is 'pieces' pieces (39 = 9.9 ms) and its
+  energy is the sum of I^2 + Q^2 over them (32 bits, saturating). Per block one line "e<cc><eeeeeeee><s>" (cc = block
+  count, 8 hex digits energy, s = 0 start-up / 1 no touch / 2 touch) goes to the port that started the listener,
+  sent byte by byte between samples. On-chip detector (integers; the rules of touch_detector.py in ratio form):
+  level = median of the last 3 blocks; baseline = mean level of the first 128 blocks, then moved by 1/64 of itself
+  per block towards levels below the OFF line while not touched; TOUCH after 'deb on' blocks above on/4 x baseline
+  (16 = x4 = 6 dB), RELEASE after 'deb off' blocks below off/4 x baseline (8 = x2 = 3 dB), HOLD when a touch has
+  lasted 'hold' blocks (100 = 1 s, the long press that is to start a transmission). Events are REPORTED ONLY
+  ("# td touch|hold|release b=<block> e=<level> base=<baseline>"): this revision never starts a transmission by
+  itself. 'td' shows late= (samples whose timer tick had already passed: the loop is too slow - use td m 5).
+  No anti-alias filter: anything near an odd multiple of fs / 4 folds in too (2026-11-18 hover recordings: 50 ms
+  bursts near 167 kHz); short ones cannot make a HOLD.
+
   Pins (wiring page): P1.3 carrier | P7.0 SDA, P7.1 SCL (ADG729, 0x44-0x47 found at boot) | P3.0 = A12 receive |
   P6.1 <- Teensy 1 (TX1), P6.0 -> Teensy 0 (RX1) | PJ.4 / PJ.5 = the LaunchPad's 32.768 kHz crystal.
   Timers: TA0 = crystal clock (steps: CCR0 interrupt; clock measurement: CCR1), TA1 = carrier (SMCLK, up mode).
@@ -165,6 +189,23 @@ static uint16_t i2c_rec = 0;            /* failed attempts that were followed by
 static uint32_t i2c_hz = I2C_HZ; static uint8_t i2c_pull = 0;   /* 'i2c hz <n>', 'i2c pull 0|1' (diagnosis) */
 static volatile uint8_t  cur_adg = 0xFF;
 static volatile uint32_t adg_err = 0, adg_n = 0;
+
+/* touch listener (rev 3): see the header. Parameters first (commands 'td ...'), then the running state. */
+#define TD_TXQ 64
+static uint32_t td_f0 = 70600UL;        /* drive frequency looked for [Hz] */
+static uint8_t  td_m = 3;               /* fs = 4 x f0 / m */
+static uint8_t  td_quads = 6;           /* 4-sample groups per piece */
+static uint8_t  td_pieces = 39;         /* pieces per block */
+static uint8_t  td_onq = 16, td_offq = 8;        /* TOUCH above onq / 4 x baseline, RELEASE below offq / 4 x baseline */
+static uint8_t  td_onb = 2, td_offb = 20;        /* blocks in a row for TOUCH / RELEASE */
+static uint16_t td_holdb = 100;         /* blocks of touch for HOLD */
+static uint8_t  td_rep = 1;             /* 1 = a line per block, 0 = events only */
+static uint8_t  td_on = 0, td_port = 0, td_state = 0, td_cnt = 0, td_wn = 0;
+static uint16_t td_p = 0, td_held = 0;  /* sample period [SMCLK ticks] */
+static uint32_t td_w[3], td_base = 0, td_blocks = 0, td_late = 0, td_sat = 0, td_drop = 0, td_adcto = 0;
+static uint64_t td_acc = 0;
+static uint8_t  tq[TD_TXQ]; static uint8_t tq_w = 0, tq_r = 0;
+#define TD_INIT 128                     /* start-up blocks (baseline = their mean level) */
 
 static uint16_t up2s = 0, host2s = 0;   /* 2 s units of the crystal timer */
 static uint16_t cw_hold2s = 30;
@@ -369,6 +410,34 @@ static void hw_cap(uint16_t *buf, uint16_t n) {
     buf[2 * k + 1] = to ? ADC12MEM0 : 0xFFFF;
   }
 }
+
+/* ---- touch listener: TA1 as the sample clock (up mode, period p ticks), the ADC started by hand on each tick.
+        P1.3 is not touched (carrier_stop left it released or, with 'idle load', low). */
+static void hw_td_start(uint16_t p) {
+  TA1CTL = MC__STOP;
+  TA1CCTL0 = 0; TA1CCR0 = p - 1;
+  TA1CTL = TASSEL__SMCLK | MC__UP | TACLR;
+}
+static void hw_td_stop(void) { TA1CTL = MC__STOP; TA1CCTL0 = 0; }
+static inline void hw_td_sync(void) { TA1CCTL0 &= ~CCIFG; }        /* a block starts on the next tick */
+static inline uint8_t hw_td_trig(void) {                           /* wait for the tick, start a conversion; 1 = late */
+  uint8_t late = (TA1CCTL0 & CCIFG) ? 1 : 0;
+  while (!(TA1CCTL0 & CCIFG)) {}
+  TA1CCTL0 &= ~CCIFG;
+  ADC12CTL0 |= ADC12SC;
+  return late;
+}
+static inline int16_t hw_td_read(void) {                           /* -1 = the conversion never finished */
+  uint8_t to = 250;
+  while (!(ADC12IFGR0 & ADC12IFG0) && --to) {}
+  return to ? (int16_t)ADC12MEM0 : -1;
+}
+static inline uint8_t uart_try_putc(uint8_t port, char c) {        /* 1 = taken, 0 = the transmitter is busy */
+  if (port == 0) { if (!(UCA3IFG & UCTXIFG)) return 0; UCA3TXBUF = (uint8_t)c; }
+  else           { if (!(UCA0IFG & UCTXIFG)) return 0; UCA0TXBUF = (uint8_t)c; }
+  return 1;
+}
+static inline void hw_td_block_end(void) {}
 
 static void uart_setup(uint32_t f) {
   static const uint8_t BRS[8] = {0x00, 0x10, 0x44, 0x52, 0xAA, 0xB5, 0xDD, 0xF7};   /* k / 8 of a bit, k ones */
@@ -806,6 +875,7 @@ static void help(void) {
   ps("  ook|ask2|ask4 <hz> <baud> <hex|prbs> [nbits]   fsk <hz1> <hz0> <baud> <hex|prbs> [nbits]   asklo <1-3>\n");
   ps("  sclr   sseg <step_us> <reps> <n>   sw <w1> <w2> ...   sinfo   sgo [delay_ms]   sstop   sstat\n");
   ps("  idle open|load   adg [hex byte]   i2c   dry 0|1   offmode 0|1   cap [n]   fs   fs hold <s>   fs hang\n");
+  ps("  td on [f0_hz] | off | m | piece | thr | deb | hold | rep   touch listener (receive only), rev 3\n");
 }
 static void sinfo(void) {
   uint64_t tot = 0; uint32_t ev = 0, cs = wsum; uint8_t k;
@@ -826,7 +896,7 @@ static void sstat(void) {
   pkv(" late_max=", late_max); pkv(" late_n=", late_n);
   ps(" sps=0 wave=square psk_us=0 psk_n=0 psk_mode=off psk_src=prbs"); pkv(" amp=", cw_amp);
   ps(" adg=0x"); px(cur_adg, 2); pkv(" adg_err=", adg_err); pkv(" dry=", dry); pkv(" offmode=", off_mode);
-  ps(" fw=" FW_TAG " rev=2"); pkv(" n=", cur_n); ps(" hz="); phz(cur_n); pkv(" smclk=", smclk_hz);
+  ps(" fw=" FW_TAG " rev=3"); pkv(" n=", cur_n); ps(" hz="); phz(cur_n); pkv(" smclk=", smclk_hz);
   pkv(" rx_lost=", rx_lost); pc('\n');
 }
 static void fs_line(void) {
@@ -860,6 +930,142 @@ static void do_cap(uint32_t n) {
   pkv("# cap done n=", n); pc('\n');
 }
 
+/* ------------------------------------------------------------------ touch listener (rev 3, receive only) */
+static void tq_put(char c) {
+  uint8_t nx = (uint8_t)((tq_w + 1) & (TD_TXQ - 1));
+  if (nx == tq_r) { td_drop++; return; }
+  tq[tq_w] = (uint8_t)c; tq_w = nx;
+}
+static void tq_s(const char *s) { while (*s) tq_put(*s++); }
+static void tq_x(uint32_t v, uint8_t digits) { while (digits--) tq_put("0123456789abcdef"[(v >> (4 * digits)) & 15]); }
+static inline void td_tx(void) {                 /* one queued byte, if the port is free (called between samples) */
+  if (tq_r != tq_w && uart_try_putc(td_port, (char)tq[tq_r])) tq_r = (uint8_t)((tq_r + 1) & (TD_TXQ - 1));
+}
+static void tq_flush(void) { while (tq_r != tq_w) { uart_putc(td_port, (char)tq[tq_r]); tq_r = (uint8_t)((tq_r + 1) & (TD_TXQ - 1)); } }
+
+static uint32_t td_block(void) {                 /* one block: td_pieces x td_quads x 4 samples -> sum of I^2 + Q^2 */
+  uint32_t e = 0, pw; int16_t i, q, pi = 0, pq = 0, x; uint8_t np, ng, pend = 0;
+  hw_td_sync();
+  for (np = td_pieces; np; np--) {
+    i = 0; q = 0;
+    for (ng = td_quads; ng; ng--) {
+      td_late += hw_td_trig();
+      if (pend) {                                /* the piece before: its power, while this conversion runs */
+        pw = (uint32_t)((int32_t)pi * pi) + (uint32_t)((int32_t)pq * pq);
+        if (pw > 0xFFFFFFFFUL - e) { e = 0xFFFFFFFFUL; td_sat++; } else e += pw;
+        pend = 0;
+      } else td_tx();
+      x = hw_td_read(); if (x < 0) { td_adcto++; x = 0; } i += x;
+      td_late += hw_td_trig(); td_tx(); x = hw_td_read(); if (x < 0) { td_adcto++; x = 0; } q += x;
+      td_late += hw_td_trig();          x = hw_td_read(); if (x < 0) { td_adcto++; x = 0; } i -= x;
+      td_late += hw_td_trig();          x = hw_td_read(); if (x < 0) { td_adcto++; x = 0; } q -= x;
+    }
+    pi = i; pq = q; pend = 1;
+  }
+  pw = (uint32_t)((int32_t)pi * pi) + (uint32_t)((int32_t)pq * pq);
+  if (pw > 0xFFFFFFFFUL - e) { e = 0xFFFFFFFFUL; td_sat++; } else e += pw;
+  return e;
+}
+
+static void td_event(const char *name, uint32_t lvl) {
+  tq_s("# td "); tq_s(name); tq_s(" b="); tq_x(td_blocks, 8); tq_s(" e="); tq_x(lvl, 8); tq_s(" base="); tq_x(td_base, 8); tq_put('\n');
+}
+static void td_detect(uint32_t e) {              /* the on-chip detector; mirrored line by line in msp_touch_rx.py */
+  uint32_t lvl, a, b, c;
+  td_w[0] = td_w[1]; td_w[1] = td_w[2]; td_w[2] = e;
+  if (td_wn < 3) td_wn++;
+  if (td_wn < 3) lvl = e;
+  else {                                         /* median of three */
+    a = td_w[0]; b = td_w[1]; c = td_w[2];
+    lvl = a > b ? (b > c ? b : (a > c ? c : a)) : (a > c ? a : (b > c ? c : b));
+  }
+  if (td_state == 0) {
+    td_acc += lvl;
+    if (td_blocks + 1 >= TD_INIT) { td_base = (uint32_t)(td_acc >> 7); if (!td_base) td_base = 1; td_state = 1; }
+    return;
+  }
+  if (td_state == 1) {
+    if (((uint64_t)lvl << 2) > (uint64_t)td_onq * td_base) {
+      if (++td_cnt >= td_onb) { td_state = 2; td_cnt = 0; td_held = 0; td_event("touch", lvl); }
+    } else {
+      td_cnt = 0;
+      if (((uint64_t)lvl << 2) < (uint64_t)td_offq * td_base) {
+        uint32_t st = td_base >> 6; if (!st) st = 1;
+        if (lvl > td_base) td_base += st; else td_base = td_base > st ? td_base - st : 1;
+      }
+    }
+    return;
+  }
+  if (td_held < 0xFFFF) td_held++;
+  if (td_held == td_holdb) td_event("hold", lvl);
+  if (((uint64_t)lvl << 2) < (uint64_t)td_offq * td_base) {
+    if (++td_cnt >= td_offb) { td_state = 1; td_cnt = 0; td_event("release", lvl); }
+  } else td_cnt = 0;
+}
+static void td_service(void) {                   /* main loop, while listening: one block */
+  uint32_t e = td_block();
+  td_detect(e);
+  if (td_rep) { tq_put('e'); tq_x(td_blocks, 2); tq_x(e, 8); tq_put((char)('0' + td_state)); tq_put('\n'); }
+  td_blocks++;
+  hw_td_block_end();
+}
+static void td_status(void) {
+  uint32_t fs = td_p ? (smclk_hz + td_p / 2) / td_p : 0;
+  pkv("# td on=", td_on); pkv(" f0=", td_f0); pkv(" m=", td_m); pkv(" p=", td_p); pkv(" fs=", fs);
+  pkv(" quads=", td_quads); pkv(" pieces=", td_pieces);
+  pkv(" block_us=", fs ? (uint32_t)(((uint64_t)td_quads * 4 * td_pieces * 1000000ULL) / fs) : 0);
+  pkv(" thr=", td_onq); pc('/'); pu(td_offq); pkv(" deb=", td_onb); pc('/'); pu(td_offb); pkv(" hold=", td_holdb);
+  pkv(" rep=", td_rep); pkv(" state=", td_state); pkv(" base=", td_base); pkv(" blocks=", td_blocks);
+  pkv(" late=", td_late); pkv(" sat=", td_sat); pkv(" drop=", td_drop); pkv(" adc_to=", td_adcto);
+  ps(" adg=0x"); px(cur_adg, 2); ps(" rev=3\n");
+}
+static void td_stop(void) {
+  if (!td_on) return;
+  hw_td_stop();
+  tq_flush();
+  td_on = 0;
+}
+static const char *td_start(uint32_t f0) {
+  uint32_t p;
+  if (sweep_active() || cw_on || cur_n) return "busy (transmitting) - off first";
+  if (f0 < 20000UL || f0 > 200000UL) return "bad frequency (20000-200000 Hz)";
+  p = ((uint32_t)td_m * smclk_hz + 2 * f0) / (4 * f0);              /* ticks per sample, rounded */
+  if (p < 120 || p > 4000) return "sample period out of range (use another m)";
+  td_stop();
+  carrier_stop(adg_idle == ADG_LOAD);            /* as idle: P1.3 released (or low with 'idle load'); TA1 stopped */
+  td_f0 = f0; td_p = (uint16_t)p;
+  td_state = 0; td_cnt = 0; td_wn = 0; td_held = 0; td_base = 0; td_acc = 0;
+  td_blocks = 0; td_late = 0; td_sat = 0; td_drop = 0; td_adcto = 0;
+  tq_w = tq_r = 0;
+  td_port = out_port;
+  hw_td_start(td_p);
+  td_on = 1;
+  return 0;
+}
+static void td_cmd(const char *arg) {
+  uint32_t a, b; uint8_t ok, ok2; const char *p;
+  if (!*arg) { td_status(); return; }
+  if (!strncmp(arg, "off", 3)) { td_stop(); td_status(); return; }
+  if (!strncmp(arg, "on", 2)) {
+    const char *err;
+    num(arg + 2, &a, &ok);
+    err = td_start(ok ? a : td_f0);
+    if (err) { ps("# td: refused ("); ps(err); ps(")\n"); return; }
+    td_status();
+    return;
+  }
+  if (td_on) { ps("# td: refused (listening - td off first)\n"); return; }
+  p = arg; while (*p && *p != ' ') p++;
+  p = num(p, &a, &ok); num(p, &b, &ok2);
+  if (!strncmp(arg, "m ", 2)) { if (ok && (a == 3 || a == 5 || a == 7)) td_m = (uint8_t)a; }
+  else if (!strncmp(arg, "piece", 5)) { if (ok && ok2 && a >= 1 && a <= 8 && b >= 1 && b <= 250) { td_quads = (uint8_t)a; td_pieces = (uint8_t)b; } }
+  else if (!strncmp(arg, "thr", 3)) { if (ok && ok2 && a >= 5 && a <= 255 && b >= 4 && b < a) { td_onq = (uint8_t)a; td_offq = (uint8_t)b; } }
+  else if (!strncmp(arg, "deb", 3)) { if (ok && ok2 && a >= 1 && a <= 250 && b >= 1 && b <= 250) { td_onb = (uint8_t)a; td_offb = (uint8_t)b; } }
+  else if (!strncmp(arg, "hold", 4)) { if (ok && a >= 1 && a <= 60000UL) td_holdb = (uint16_t)a; }
+  else if (!strncmp(arg, "rep", 3)) { if (ok) td_rep = a ? 1 : 0; }
+  td_status();
+}
+
 /* ------------------------------------------------------------------ commands */
 static void handle_line(char *l) {
   const char *arg; uint32_t v; uint8_t ok;
@@ -870,6 +1076,8 @@ static void handle_line(char *l) {
   memcpy(ni_cmd, "    ", 4); for (v = 0; v < 4 && l[v]; v++) ni_cmd[v] = l[v];
   ni_stage = 0x20;
 
+  if (td_on && !is_cmd(l, "td") && !is_cmd(l, "ka")) td_stop();    /* rev 3: any other command ends the listening first */
+  if (is_cmd(l, "td")) { td_cmd(arg); return; }
   if (!strcmp(l, "x") || !strcmp(l, "X")) return;                  /* 'stop the A0 stream' of the old tools: nothing to stop */
   if (l[0] == '?') { help(); return; }
   if (is_cmd(l, "clk")) {
@@ -1066,6 +1274,7 @@ static void trx_loop(void) {
       rx_char(p, c);
     }
   }
+  if (td_on) td_service();                       /* rev 3: one block of listening (10 ms), then back here */
   if (cw_on && cw_hold2s && (uint16_t)(up2s - host2s) > cw_hold2s) {   /* nobody has talked to us: carrier off */
     ni_stage = 0x70;
     output_off();
