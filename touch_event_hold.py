@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Touch events under HELD levels: does injecting current change the maXTouch's touch / no-touch reports at all? (2026-11-30)
+Touch events under HELD levels: does injecting current change a screen's touch / no-touch reports at all? (2026-11-30)
+(the maXTouch EVK, or with --device pad the OnePlus Pad / any Android screen over adb)
 
 
 
@@ -13,6 +14,11 @@ python touch_event_hold.py run --levels 1A           --section 300 --current-ma 
 python touch_event_hold.py run --levels 4A           --section 300 --current-ma 2.5 --label direct   #   separate ones
 python touch_event_hold.py compare 'data_touchevents/hold_direct_*'
 
+# OnePlus Pad (on adb, screen ON and unlocked) instead of the maXTouch: --device pad on every command (carrier 121.5 kHz)
+python touch_event_hold.py record --device pad --levels 1A,4A --section 30 --label pad_direct                    # Pad laptop, FIRST
+python touch_event_hold.py tx     --device pad --levels 1A,4A --section 30 --current-ma 2.5 --label pad_direct   # board laptop
+python touch_event_hold.py run    --device pad --levels 1A,4A --section 30 --current-ma 2.5 --label pad_direct   # or both on one laptop
+python touch_event_hold.py compare 'data_touchevents/hold_pad_direct_*'
 
 
 
@@ -28,6 +34,23 @@ count / T5 message processor, every ~2 ms, read only - touch_drive_rx.T5Reader) 
 No adb, no phone. Nothing else may use the EVK while recording (a BER receiver, maxtouch_* tools): they share the
 control interface. The controller reports CHANGES: put the finger on AFTER the recording has started (a finger that
 was already resting before may go unreported until it moves).
+
+--device pad: the OnePlus Pad (any Android screen) instead of the maXTouch (2026-11-30)
+  The touch reports are the kernel's multi-touch events of the Pad's touchscreen ('adb shell getevent -lt': no root,
+  no app, nothing on the Pad is changed) - what every Android app gets its touch down / move / up from. Each line is
+  stamped with the laptop's clock when it arrives; the event's own time (the Pad's monotonic clock, unrelated to the
+  laptop's) is placed on the laptop's clock by the fastest line of the recording (adb delay a few ms), so the
+  sections come from the board's switch times exactly as for the maXTouch.
+  Carrier default 121.5 kHz (-> 16 MHz / 132 = 121.2 kHz, where the Pad's touched spot answered most in the sweeps of
+  2026-11-28; the maXTouch's 159.6 kHz sits in the Pad's dip): give --device pad to 'tx' as well, or --carrier 121500.
+  Before a recording: screen ON and unlocked ('record' / 'run' refuse while it is off: the touch controller reports
+  nothing then, which would read as "no touch"; the state is read again at the end); an app where a resting finger
+  does nothing (e.g. TouchEventLogger's black screen); pen and keyboard cover away. As on the maXTouch, put the
+  finger on AFTER the recording has started: the kernel sends changes only, so a finger already resting shows up
+  only once something about it changes (it then counts as down from the start, not as a touch start).
+  Quantities: as below, with touch major / width major / pressure (what the Pad's driver sends of them) in place of
+  area / amplitude, and "other input events" (pen, keys, touchpad - a carrier could also wake the pen sensing) in
+  place of the other controller messages. Pad and maXTouch recordings are compared separately.
 
   ONE LAPTOP (the board and the maXTouch EVK on this laptop), all automatic:
       python touch_event_hold.py run --levels 1A,4A --section 30 --current-ma 2.5 --label direct
@@ -76,7 +99,8 @@ What 'compare' does
   figure   compare.png: the pointers over time for every recording with the sections coloured by level, and the
       block values of every quantity by level.
 
-Output: data_touchevents/hold_<label>_<levels>_<time>/ (messages.csv = host time + raw controller message, meta.json);
+Output: data_touchevents/hold_<label>_<levels>_<time>/ (messages.csv = host time + raw controller message, meta.json;
+            --device pad: pad_getevent.txt = host arrival time + getevent line);
         data_touchevents/hold_tx_<label>_<levels>_<time>.json (board log, tx only);
         data_touchevents/hold_compare_<time>/ (compare.png, compare_result.json).
 """
@@ -88,8 +112,11 @@ import glob
 import json
 import os
 import re
+import shutil
 import signal
+import subprocess
 import sys
+import threading
 import time
 import types
 
@@ -103,6 +130,14 @@ LEVELS = {"1A": 0, "2A": 1, "3A": 2, "4A": 3}   # ADG729 input -> MspTRX 'amp' i
 ORDER = ("1A", "2A", "3A", "4A", "off")
 REFERENCE = "4A"
 CARRIER = 159585.0                              # the maXTouch carrier of ask_trx_ber / msp_trx_ber (ask_trx_ber.CARRIER)
+CARRIERS = dict(maxtouch=CARRIER,               # default carrier by --device
+                pad=121500.0)                   # where the OnePlus Pad's touched spot answers most (sweeps of 2026-11-28)
+ADB = "adb"                                     # (synth points this at a stand-in)
+PAD_FILE = "pad_getevent.txt"                   # --device pad: '<host arrival time> <getevent -lt line>'
+PAD_LINE = re.compile(r"\[\s*(\d+\.\d+)\]\s+(\S+):\s+(\S+)\s+(\S+)\s+(\S+)")   # [time] device: type code value
+MT_KEYS = dict(ABS_MT_POSITION_X="x", ABS_MT_POSITION_Y="y", ABS_MT_TOUCH_MAJOR="major", ABS_MT_PRESSURE="pressure",
+               ABS_MT_WIDTH_MAJOR="width")
+TOUCH_BTNS = ("BTN_TOUCH", "BTN_TOOL_FINGER")   # keys of the touchscreen that go with every touch
 DT = 0.01                                       # grid [s]
 KEEPALIVE_S = 5.0                               # the firmware drops a cw after 60 s without a byte
 POST_S = 1.0                                    # run: recording kept on after the carrier is off
@@ -121,8 +156,18 @@ METRICS = (("touching", "touching", "% of time"), ("downs", "touch starts", "per
            ("multi", "2+ pointers", "% of time"), ("reports", "touch msgs while touching", "per s"),
            ("major", "touch area", "raw units"), ("pressure", "touch amplitude", "raw units"),
            ("jitter", "position jitter", "px per s"), ("other", "other controller msgs", "per min"))
+METRICS_PAD = (("touching", "touching", "% of time"), ("downs", "touch starts", "per min"), ("lifts", "lifts", "per min"),
+               ("multi", "2+ pointers", "% of time"), ("reports", "touch reports while touching", "per s"),
+               ("major", "touch major", "raw units"), ("width", "width major", "raw units"),
+               ("pressure", "pressure", "raw units"), ("jitter", "position jitter", "units per s"),
+               ("other", "other input events", "per min"))
+COLS = dict(maxtouch=(("reports", "msg/s", 6), ("major", "area", 7), ("pressure", "ampl.", 7), ("jitter", "jitter", 7),
+                      ("other", "other/min", 9)),
+            pad=(("reports", "rep/s", 6), ("major", "major", 7), ("width", "width", 7), ("jitter", "jitter", 7),
+                 ("other", "other/min", 9)))
 COLORS = {"1A": "#257de0", "4A": "#f47230", "2A": "#00b894", "3A": "#6a4ce2", "off": "#898781"}   # categorical slots 1, 2, 3, 7
 INK, INK2, GRID, SURF = "#191919", "#666666", "#e7e7e7", "#ffffff"
+SCREEN = dict(maxtouch="maXTouch", pad="Pad")
 
 
 def lv_key(s):
@@ -261,6 +306,8 @@ class Recorder:
         self.t_start = time.time()
         self.r.start()
         self.seen, self.active, self.downs, self.lifts = 0, set(), 0, 0
+        self.banner = (f"maXTouch: recording the controller's messages (T100 touch report IDs {sorted(self.ids)}, "
+                       f"TCHAUX 0x{chip['tchaux']:02x})")
 
     def poll(self):
         """-> one status line, from the messages read since the last call"""
@@ -288,15 +335,173 @@ class Recorder:
             f.write("host_t,hex\n")
             for t, h in list(self.r.msgs):
                 f.write(f"{t:.6f},{h}\n")
-        return dict(host_t_start=self.t_start, host_t_end=t_end, seconds_recorded=t_end - self.t_start,
+        return dict(device="maxtouch", host_t_start=self.t_start, host_t_end=t_end, seconds_recorded=t_end - self.t_start,
                     touch_starts_live=self.downs, lifts_live=self.lifts, messages=len(self.r.msgs),
                     touch_ids=sorted(int(i) for i in self.ids), chip=self.chip, polling=self.r.poll_stats(),
                     reader_error=self.r.err)
 
 
+# ================================================================ the OnePlus Pad: the kernel's touch events over adb
+def adb(a, *args):
+    return subprocess.run([ADB] + (["-s", a.serial] if a.serial else []) + list(args), capture_output=True, text=True,
+                          errors="replace", timeout=20)
+
+
+def pad_devices(text):
+    """'getevent -lp' -> [dict(path, name, direct, slot (the current multi-touch slot), axes {code: [min, max]})]"""
+    devs, cur = [], None
+    for ln in text.splitlines():
+        if m := re.match(r"add device \d+: (\S+)", ln):
+            cur = dict(path=m[1], name="", direct=False, slot=0, axes={})
+            devs.append(cur)
+        elif cur is None:
+            continue
+        elif m := re.match(r'\s+name:\s+"(.*)"', ln):
+            cur["name"] = m[1]
+        elif "INPUT_PROP_DIRECT" in ln:
+            cur["direct"] = True
+        elif m := re.search(r"(ABS_\w+)\s*: value (-?\d+), min (-?\d+), max (-?\d+)", ln):
+            cur["axes"][m[1]] = [int(m[3]), int(m[4])]
+            if m[1] == "ABS_MT_SLOT":
+                cur["slot"] = int(m[2])
+    return devs
+
+
+def pad_power(a):
+    """-> (wakefulness or None, stay-on or None, screen-off timeout [s] or None), read only (dumpsys power)"""
+    try:
+        s = adb(a, "shell", "dumpsys", "power").stdout
+    except (OSError, subprocess.SubprocessError):
+        return None, None, None
+    w, st, to = (re.search(p, s) for p in (r"mWakefulness=(\w+)", r"mStayOn=(\w+)", r"mScreenOffTimeoutSetting=(\d+)"))
+    return (w[1] if w else None, (st[1] == "true") if st else None, int(to[1]) / 1e3 if to else None)
+
+
+def pad_check(a, total):
+    """the Pad is on adb, its touchscreen is among the input devices adb may read, and its screen is on;
+    -> what goes into meta.json (read only: getevent -lp, getprop, dumpsys power)"""
+    if not shutil.which(ADB):
+        raise SystemExit("adb is not installed on this laptop - with the Pad on another laptop use 'record --device pad' "
+                         "there and 'tx --device pad' here")
+    r = adb(a, "get-state")
+    if r.stdout.strip() != "device":
+        raise SystemExit("no Android device on adb (" + (r.stderr.strip() or r.stdout.strip() or "adb get-state")
+                         + ") - more than one device: --serial")
+    devs = pad_devices(adb(a, "shell", "getevent", "-lp").stdout)
+    touch = [x for x in devs if x["direct"] and "ABS_MT_POSITION_X" in x["axes"] and "ABS_MT_TRACKING_ID" in x["axes"]]
+    if not touch:
+        raise SystemExit("adb shell sees no multi-touch screen among the Pad's input devices (getevent -lp gave: "
+                         + (", ".join(x["name"] for x in devs) or "nothing") + ")")
+    wake, stay, timeout = pad_power(a)
+    if wake is not None and wake != "Awake":
+        raise SystemExit(f"the Pad's screen is OFF ({wake}): its touch controller reports nothing then, which would read as "
+                         "'no touch'. Switch the screen on and unlock it, then start again.")
+    if wake is None:
+        print("  ! could not read the Pad's screen state (dumpsys power) - make sure the screen is on and stays on")
+    if stay is False and timeout is not None and timeout < total + 5:
+        print(f"  ! the Pad's screen switches off after {timeout:g} s without a touch and this recording runs {total:g} s: "
+              "a section without a touch may end with the screen off (Developer options > Stay awake, or a longer "
+              "screen timeout)")
+    return dict(serial=adb(a, "get-serialno").stdout.strip(), model=adb(a, "shell", "getprop", "ro.product.model").stdout.strip(),
+                touch=touch, devices={x["path"]: x["name"] for x in devs}, wakefulness_at_start=wake, stay_on=stay,
+                screen_off_timeout_s=timeout)
+
+
+class PadRecorder:
+    """'adb shell getevent -lt' for the whole recording (getevent writes unbuffered: every line comes as it happens);
+    each line is stamped with the host time of its arrival -> pad_getevent.txt; counts touches as they come"""
+
+    def __init__(self, d, a, info):
+        self.a, self.info = a, info
+        self.touch = {x["path"] for x in info["touch"]}
+        self.need = len(info["devices"])
+        self.lines = self.reports = self.downs = self.lifts = self.active = 0
+        self.off_min, self.err, self.ready = None, None, threading.Event()
+        self.f = open(os.path.join(d, PAD_FILE), "w")
+        self.p = subprocess.Popen([ADB] + (["-s", a.serial] if a.serial else []) + ["shell", "getevent", "-lt"],
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                  bufsize=1, errors="replace")
+        self.th = threading.Thread(target=self._read, daemon=True)
+        self.th.start()
+        if not self.ready.wait(10.0):           # getevent lists every input device first, then listens
+            self._end()
+            raise SystemExit(f"getevent on the Pad did not list its {self.need} input devices within 10 s (adb shell hung?)")
+        self.t_start = time.time()
+        t = info["touch"][0]
+        self.banner = (f"{info.get('model') or 'Pad'}: recording the kernel's touch events of '{t['name']}' ({t['path']}; "
+                       f"getevent over adb, no root; screen {info.get('wakefulness_at_start') or 'state unknown'})")
+
+    def _read(self):
+        seen = 0
+        try:
+            for ln in self.p.stdout:
+                th = time.time()
+                self.f.write(f"{th:.6f} {ln.rstrip()}\n")
+                self.lines += 1
+                if ln.startswith("add device"):
+                    seen += 1
+                    if seen >= self.need:
+                        self.ready.set()
+                    continue
+                m = PAD_LINE.match(ln)
+                if not m or m[2] not in self.touch:
+                    continue
+                if m[4] == "ABS_MT_TRACKING_ID":
+                    if m[5] == "ffffffff":
+                        self.lifts += 1
+                        self.active = max(self.active - 1, 0)
+                    else:
+                        self.downs += 1
+                        self.active += 1
+                elif m[4] == "ABS_MT_POSITION_X" and not self.active:
+                    self.active = 1             # a finger that was down before the recording
+                elif m[4] == "SYN_REPORT":
+                    self.reports += 1
+                    off = th - float(m[1])
+                    if self.off_min is None or off < self.off_min:
+                        self.off_min = off
+        except Exception as e:                  # noqa: BLE001  (kept for meta.json; the recording ends there)
+            self.err = str(e)
+
+    def poll(self):
+        return (f"touch starts {self.downs:4d}  lifts {self.lifts:4d}  {'TOUCH   ' if self.active else 'no touch'}  "
+                f"reports {self.reports:6d}" + ("  ** getevent ended **" if self.p.poll() is not None else ""))
+
+    def _end(self):
+        self.p.terminate()
+        try:
+            self.p.wait(3)
+        except subprocess.TimeoutExpired:
+            self.p.kill()
+        self.th.join(3)                         # reads what adb had already delivered
+        self.f.close()
+
+    def stop(self):
+        alive, t_end = self.p.poll() is None, time.time()
+        self._end()
+        wake = pad_power(self.a)[0]
+        if not alive:
+            print("\n  ! getevent ended before the recording did (cable / adb?): nothing was recorded after that")
+        if wake is not None and wake != "Awake":
+            print(f"\n  ! the Pad's screen is {wake} now: it went off during the recording - 'no touch' after that is not a result")
+        return dict(device="pad", host_t_start=self.t_start, host_t_end=t_end, seconds_recorded=t_end - self.t_start,
+                    touch_starts_live=self.downs, lifts_live=self.lifts, lines=self.lines, reports=self.reports,
+                    clock_offset_live_s=self.off_min, getevent_alive_at_end=alive, wakefulness_at_end=wake,
+                    reader_error=self.err, pad=self.info)
+
+
+def screen_check(a, total):
+    """the screen of --device is there and reports touches; -> what its recorder needs (read only)"""
+    return pad_check(a, total) if a.device == "pad" else mxt_check()
+
+
+def make_recorder(d, a, info):
+    return PadRecorder(d, a, info) if a.device == "pad" else Recorder(d, info)
+
+
 def write_meta(d, a, rec, mode, tx=None):
     meta = dict(kind="hold", mode=mode, label=a.label, levels=list(a.levels), section_s=a.section, repeat=a.repeat,
-                note=a.note, created=datetime.datetime.now().isoformat(timespec="seconds"), **rec)
+                carrier_asked_hz=a.carrier, note=a.note, created=datetime.datetime.now().isoformat(timespec="seconds"), **rec)
     if tx:
         meta["tx"] = tx
     json.dump(meta, open(os.path.join(d, "meta.json"), "w"), indent=1)
@@ -305,24 +510,24 @@ def write_meta(d, a, rec, mode, tx=None):
 
 def tx_log(a, info, sched, cw, extra=None):
     return dict(kind="hold_tx", label=a.label, levels=list(a.levels), section_s=a.section, repeat=a.repeat, dry=bool(a.dry),
-                carrier_asked_hz=a.carrier, current_ma=a.current_ma, firmware=info["line"], cw=cw, schedule=sched,
+                screen=a.device, carrier_asked_hz=a.carrier, current_ma=a.current_ma, firmware=info["line"], cw=cw, schedule=sched,
                 note=a.note, **(extra or {}))
 
 
 def run(a):
-    """board + maXTouch EVK on this laptop: recording first, then the levels, carrier off, recording off"""
-    chip = mxt_check()
+    """board + screen (maXTouch EVK / Pad) on this laptop: recording first, then the levels, carrier off, recording off"""
+    chip = screen_check(a, len(sequence(a)) * a.section + a.delay + POST_S)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     dev, info = open_board(a)
     print(f"Transmitter: {info['line']}")
     d = TE.run_dir(f"hold_{a.label}_{tag(a)}")
     sched, cw = [], None
     try:
-        r = Recorder(d, chip)
+        r = make_recorder(d, a, chip)
     except BaseException:
         board_off(dev, a.dry)
         raise
-    print(f"maXTouch: recording the controller's messages (T100 touch report IDs {sorted(r.ids)}, TCHAUX 0x{chip['tchaux']:02x})")
+    print(r.banner)
     try:
         countdown(a.delay, f"recording; finger on the screen NOW; {sequence(a)[0]} on")
         cw = run_sequence(dev, a, sched, lambda i, lv, e: print(f"\r  {seq_line(a, i, lv, e)}   {r.poll()}  ", end="", flush=True))
@@ -344,12 +549,13 @@ def run(a):
 
 
 def tx(a):
-    """board only: the levels; the maXTouch laptop's 'record' is already running"""
+    """board only: the levels; the screen laptop's 'record' is already running"""
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     os.makedirs(TE.OUT, exist_ok=True)
     path = os.path.join(TE.OUT, f"hold_tx_{a.label}_{tag(a)}_{datetime.datetime.now():%Y%m%d_%H%M%S}.json")
     dev, info = open_board(a)
-    print(f"Transmitter: {info['line']}\n  ('record' with the same --levels / --section / --repeat must be running on the maXTouch laptop)")
+    print(f"Transmitter: {info['line']}\n  ('record' with the same --levels / --section / --repeat must be running on the "
+          f"{SCREEN[a.device]} laptop)")
     sched, cw, stopped = [], None, False
     try:
         countdown(a.delay, f"{sequence(a)[0]} on")
@@ -363,21 +569,27 @@ def tx(a):
     finally:
         board_off(dev, a.dry)
         json.dump(tx_log(a, info, sched, cw, dict(stopped_early=stopped)), open(path, "w"), indent=1)
-    print(f"carrier off.  board log: {os.path.relpath(path, HERE)}  - copy it to the maXTouch laptop's "
+    print(f"carrier off.  board log: {os.path.relpath(path, HERE)}  - copy it to the {SCREEN[a.device]} laptop's "
           f"{os.path.relpath(TE.OUT, HERE)}/ for 'compare'")
 
 
 def record(a):
-    """maXTouch only: start FIRST; runs for the whole sequence + --lead"""
-    chip = mxt_check()
+    """screen only (maXTouch EVK / Pad): start FIRST; runs for the whole sequence + --lead"""
     total = len(sequence(a)) * a.section + a.lead
+    chip = screen_check(a, total)
     d = TE.run_dir(f"hold_{a.label}_{tag(a)}")
-    r = Recorder(d, chip)
-    print(f"maXTouch: recording the controller's messages (T100 touch report IDs {sorted(r.ids)}, TCHAUX 0x{chip['tchaux']:02x})")
+    try:
+        r = make_recorder(d, a, chip)
+    except BaseException:
+        if not [f for f in os.listdir(d) if os.path.getsize(os.path.join(d, f))]:
+            shutil.rmtree(d)                    # no screen after all: no empty recording folder left
+        raise
+    print(r.banner)
     print(f"recording {total:g} s ({' '.join(sequence(a))}, {a.section:g} s each, + {a.lead:g} s lead). Finger on the "
           f"screen NOW (after this line), then START on the board laptop (within {a.lead:g} s):\n"
           f"      python touch_event_hold.py tx --levels {','.join(a.levels)} --section {a.section:g}"
-          + (f" --repeat {a.repeat}" if a.repeat > 1 else "") + f" --current-ma <mA> --label {a.label}")
+          + (f" --repeat {a.repeat}" if a.repeat > 1 else "")
+          + (f" --carrier {a.carrier:g}" if a.carrier != CARRIER else "") + f" --current-ma <mA> --label {a.label}")
     try:
         while (e := time.time() - r.t_start) < total:
             print(f"\r  recording {e:6.1f} / {total:g} s   {r.poll()}  ", end="", flush=True)
@@ -456,6 +668,87 @@ def t100_events(rows, touch_ids, tchaux):
     return ev, other
 
 
+def read_pad(d):
+    rows = []
+    with open(os.path.join(d, PAD_FILE), errors="replace") as f:
+        for ln in f:
+            h, _, rest = ln.partition(" ")
+            try:
+                rows.append((float(h), rest.rstrip("\n")))
+            except ValueError:
+                continue
+    return rows
+
+
+def pad_events(rows, touch, names):
+    """getevent lines [(host arrival time, line)] of a recording (multi-touch protocol B) -> (the event table of
+    t100_events - one row per touched slot per SYN_REPORT, in HOST time - or None without any touch report;
+    [(host t, what)] of every other input event; dict about the clock).
+    Clock: the events carry the Pad's monotonic time; host time = that + the smallest (arrival - event time) of the
+    recording, i.e. the fastest line sets the offset (it is late by adb's shortest delay, a few ms).
+    A slot that sends values without a tracking ID first was down before the recording started: MOVE rows from its
+    first report (down from the start, no touch start). touch: [dict(path, slot = current slot at the start)]."""
+    P = [(h, float(m[1]), m[2], m[3], m[4], m[5]) for h, m in ((h, PAD_LINE.match(ln)) for h, ln in rows) if m]
+    if not P:
+        return None, [], dict(offset_s=None, lines=0)
+    lat = np.array([h - td for h, td, *_ in P])
+    off = float(lat.min())
+    lat = (lat - off) * 1e3
+    clock = dict(offset_s=off, lines=len(P), latency_ms_median=float(np.median(lat)), latency_ms_p99=float(np.percentile(lat, 99)),
+                 latency_ms_max=float(lat.max()))
+    st = {x["path"]: dict(slot=int(x.get("slot", 0)), slots={}) for x in touch}
+    out, other, gone, npid = [], [], [], 0
+
+    def new(fresh):
+        nonlocal npid
+        npid += 1
+        return dict(id=npid, fresh=fresh, x=np.nan, y=np.nan, major=np.nan, pressure=np.nan, width=np.nan)
+
+    def row(t, act, n, p):
+        out.append((t, act, n, p["id"], p["x"], p["y"], p["pressure"], p["major"], p["width"]))
+    for _, td, dev, typ, code, val in P:
+        t, s = td + off, st.get(dev)
+        if s is None:                           # pen, keys, touchpad, ...
+            if typ != "EV_SYN":
+                other.append((t, names.get(dev) or dev))
+            continue
+        slots = s["slots"]
+        if typ == "EV_ABS":
+            try:
+                v = int(val, 16)
+            except ValueError:                  # a labelled value (tool type)
+                continue
+            if code == "ABS_MT_SLOT":
+                s["slot"] = v
+            elif code == "ABS_MT_TRACKING_ID":
+                if s["slot"] in slots:          # lifted (or a new ID with no lift in between: the old touch ended)
+                    gone.append(slots.pop(s["slot"]))
+                if v != 0xFFFFFFFF:
+                    slots[s["slot"]] = new(True)
+            elif code in MT_KEYS:
+                if s["slot"] not in slots:
+                    slots[s["slot"]] = new(False)
+                slots[s["slot"]][MT_KEYS[code]] = float(v)
+        elif typ == "EV_KEY":
+            if code not in TOUCH_BTNS:
+                other.append((t, f"{names.get(dev) or dev} {code}"))
+        elif typ == "EV_SYN" and code == "SYN_REPORT":
+            n = sum(len(q["slots"]) for q in st.values())
+            for p in gone:
+                row(t, "UP" if n == 0 else "POINTER_UP", n + 1, p)
+            for p in slots.values():
+                row(t, ("DOWN" if n == 1 else "POINTER_DOWN") if p["fresh"] else "MOVE", n, p)
+                p["fresh"] = False
+            gone = []
+    if not out:
+        return None, other, clock
+    a = np.array(out, dtype=object)
+    ev = dict(t=a[:, 0].astype(float), action=a[:, 1].astype(str), action_id=a[:, 3].astype(int), npointers=a[:, 2].astype(int),
+              id=a[:, 3].astype(int), x=a[:, 4].astype(float), y=a[:, 5].astype(float), pressure=a[:, 6].astype(float),
+              major=a[:, 7].astype(float), width=a[:, 8].astype(float))
+    return ev, other, clock
+
+
 def find_tx(meta, txlogs):
     """the board log of this recording: kept in meta (run), else the hold_tx log overlapping it most in wall time"""
     if meta.get("tx"):
@@ -482,12 +775,28 @@ def find_tx(meta, txlogs):
 def load_recording(d, txlogs):
     """-> dict(name, meta, ev or None, other, w0 (host time of the window start), n (grid length), sections, warn)"""
     meta = json.load(open(os.path.join(d, "meta.json")))
-    chip = meta.get("chip") or {}
-    ev, other = t100_events(read_messages(d), meta.get("touch_ids") or [], int(chip.get("tchaux") or 0))
+    chip, device = meta.get("chip") or {}, meta.get("device", "maxtouch")
     h0, dur = float(meta["host_t_start"]), float(meta["seconds_recorded"])
+    if device == "pad":
+        pad = meta.get("pad") or {}
+        ev, other, clock = pad_events(read_pad(d), pad.get("touch") or [], pad.get("devices") or {})
+    else:
+        ev, other = t100_events(read_messages(d), meta.get("touch_ids") or [], int(chip.get("tchaux") or 0))
+        clock = None
     rec = dict(name=os.path.basename(d), dir=d, meta=meta, ev=ev, other=other, w0=h0, n=int(dur / DT), warn=[],
-               types={int(k): v for k, v in (chip.get("report_types") or {}).items()})
-    if not meta.get("touch_ids"):
+               device=device, clock=clock, types={int(k): v for k, v in (chip.get("report_types") or {}).items()})
+    if device == "pad":
+        if not (meta.get("pad") or {}).get("touch"):
+            rec["warn"].append("no touchscreen input device in meta.json: no event can count as a touch")
+        if meta.get("getevent_alive_at_end") is False:
+            rec["warn"].append("getevent had ended before the recording did: nothing after its last line")
+        if meta.get("wakefulness_at_end") not in (None, "Awake"):
+            rec["warn"].append(f"the Pad's screen was {meta['wakefulness_at_end']} at the end: it went off during the "
+                               "recording, 'no touch' after that is not a result")
+        if clock.get("latency_ms_median", 0) > 200:
+            rec["warn"].append(f"adb delivered the events late (median {clock['latency_ms_median']:.0f} ms after the fastest "
+                               "line): the sections rest on that fastest line")
+    elif not meta.get("touch_ids"):
         rec["warn"].append("no T100 touch report IDs in meta.json: no message can count as a touch")
     if meta.get("reader_error"):
         rec["warn"].append(f"the message reader stopped during the recording ({meta['reader_error']}): nothing after that")
@@ -501,6 +810,10 @@ def load_recording(d, txlogs):
     if lg:
         if lg.get("dry"):
             rec["warn"].append("DRY RUN on the board: nothing was injected in any section")
+        rec["carrier_hz"] = lg.get("carrier_asked_hz")
+        if device == "pad" and rec["carrier_hz"] and abs(rec["carrier_hz"] - CARRIER) < 1e3:
+            rec["warn"].append(f"the board sent {rec['carrier_hz'] / 1e3:.1f} kHz, the maXTouch carrier ('tx' without --device "
+                               f"pad?): the Pad answers most near {CARRIERS['pad'] / 1e3:g} kHz and dips at ~160 kHz")
         for lv, s, e in lg["schedule"]:
             secs.append([lv, max(s - h0, 0.0), min((e or s) - h0, T)])
         secs = [x for x in secs if x[2] > x[1]]
@@ -530,7 +843,7 @@ def grid(rec):
     n, ev = rec["n"], rec["ev"]
     z = lambda: np.zeros(n)                     # noqa: E731
     g = dict(pointers=z(), downs=z(), lifts=z(), reports=z(), major_s=z(), major_c=z(), pressure_s=z(), pressure_c=z(),
-             jitter=z(), other=z())
+             width_s=z(), width_c=z(), jitter=z(), other=z())
     if rec.get("other"):
         ko = np.floor((np.array([t for t, _ in rec["other"]]) - rec["w0"]) / DT).astype(int)
         g["other"] = np.bincount(ko[(ko >= 0) & (ko < n)], minlength=n).astype(float)
@@ -544,7 +857,8 @@ def grid(rec):
         return g
     t, act, npt, pid, k = ev["t"][o], ev["action"][o], ev["npointers"][o].astype(float), ev["id"][o], k_all[o]
     after = np.where(np.isin(act, UPS), npt - 1, npt)
-    before = npt[0] - (1 if act[0] in DOWNS else 0)            # state before the first event in the window
+    f0 = t == t[0]                                             # state before the first report in the window
+    before = after[f0][-1] - np.isin(act[f0], DOWNS).sum() + np.isin(act[f0], UPS).sum()
     s = np.full(n, np.nan)
     last = np.r_[np.diff(t) > 0, True]                         # the last row of each report holds the state after it
     s[k[last]] = after[last]
@@ -559,7 +873,9 @@ def grid(rec):
     g["reports"] = np.bincount(k[first], minlength=n).astype(float)
     live = ~np.isin(act, UPS)
     prim = np.flatnonzero(live & np.r_[True, (np.diff(t) > 0) | ~live[:-1]])   # first live row of each report
-    for key in ("major", "pressure"):
+    for key in ("major", "pressure", "width"):
+        if key not in ev:
+            continue
         v = ev[key][o][prim]
         ok = ~np.isnan(v)
         g[key + "_s"] = np.bincount(k[prim][ok], weights=v[ok], minlength=n)
@@ -584,7 +900,7 @@ def summarize(g, a, b):
     return dict(touching=100 * float(np.mean(p >= 1)), multi=100 * float(np.mean(p >= 2)),
                 downs=60 * float(g["downs"][sl].sum()) / secs, lifts=60 * float(g["lifts"][sl].sum()) / secs,
                 reports=float(g["reports"][sl].sum()) / t_touch if t_touch else np.nan,
-                major=mean("major"), pressure=mean("pressure"),
+                major=mean("major"), pressure=mean("pressure"), width=mean("width"),
                 jitter=float(g["jitter"][sl].sum()) / t_touch if t_touch else np.nan,
                 other=60 * float(g["other"][sl].sum()) / secs)
 
@@ -611,6 +927,8 @@ def analyse(recs, block, guard):
     """-> result dict; also prints the report"""
     L, G = int(round(block / DT)), int(round(guard / DT))
     rows = []
+    device = recs[0].get("device", "maxtouch")
+    mets, cols = (METRICS_PAD, COLS["pad"]) if device == "pad" else (METRICS, COLS["maxtouch"])
     for r in recs:
         r["g"] = grid(r)
         r["blocks"] = []
@@ -628,7 +946,7 @@ def analyse(recs, block, guard):
 
     print(f"\n== sections ({guard:g} s left out on both sides of every switch)")
     print(f"  {'recording':40s} {'#':>2s} {'level':5s} {'s':>11s} {'touching':>9s} {'starts':>7s} {'lifts':>6s} {'2+ ptr':>7s} "
-          f"{'msg/s':>6s} {'area':>7s} {'ampl.':>7s} {'jitter':>7s} {'other/min':>9s}")
+          + " ".join(f"{h:>{wd}s}" for _, h, wd in cols))
     for r in recs:
         for q in (q for q in rows if q["recording"] == r["name"]):
             w = q["whole"]
@@ -637,25 +955,32 @@ def analyse(recs, block, guard):
                 print(f"  {r['name'][-40:]:40s} {q['section']:2d} {q['level']:5s} {span:>11s}   (too short after the guards)")
                 continue
             print(f"  {r['name'][-40:]:40s} {q['section']:2d} {q['level']:5s} {span:>11s} {w['touching']:8.1f}% {q['touch_starts']:7d} "
-                  f"{q['lifts']:6d} {w['multi']:6.1f}% {fmt(w['reports']):>6s} {fmt(w['major']):>7s} {fmt(w['pressure']):>7s} "
-                  f"{fmt(w['jitter']):>7s} {fmt(w['other']):>9s}")
+                  f"{q['lifts']:6d} {w['multi']:6.1f}% " + " ".join(f"{fmt(w[k]):>{wd}s}" for k, _, wd in cols))
         cnt = {}
         for _, rid in r["other"]:
-            ty = r["types"].get(rid)
+            ty = rid if device == "pad" else r["types"].get(rid)        # Pad: the input device's name
             cnt[ty] = cnt.get(ty, 0) + 1
-        r["other_by_object"] = {OBJ_NAMES.get(ty, f"T{ty}" if ty is not None else "unknown report ID"): c
+        r["other_by_object"] = {(ty if device == "pad" else OBJ_NAMES.get(ty, f"T{ty}" if ty is not None else "unknown report ID")): c
                                 for ty, c in sorted(cnt.items(), key=lambda kv: -kv[1])}
         info = [f"sections from: {r['tx_source'] or '-'}",
-                "other controller messages: " + (", ".join(f"{k} x{c}" for k, c in r["other_by_object"].items()) or "none")]
+                ("other input events: " if device == "pad" else "other controller messages: ")
+                + (", ".join(f"{k} x{c}" for k, c in r["other_by_object"].items()) or "none")]
+        if device == "pad":
+            ck, pad = r["clock"], r["meta"].get("pad") or {}
+            info.insert(0, f"{pad.get('model') or 'Pad'}, carrier asked {(r.get('carrier_hz') or 0) / 1e3:.1f} kHz" if r.get("carrier_hz")
+                        else f"{pad.get('model') or 'Pad'}")
+            info.insert(2, f"Pad clock placed by the fastest of {ck['lines']} lines (median {ck['latency_ms_median']:.0f} ms, "
+                           f"p99 {ck['latency_ms_p99']:.0f} ms behind it)" if ck.get("lines") else "no event at all (no clock needed)")
         if r["meta"].get("note"):
             info.append("note: " + r["meta"]["note"])
         print("    " + "; ".join(info))
         for wmsg in r["warn"]:
             print(f"    ! {wmsg}")
 
-    res = dict(block_s=block, guard_s=guard, sections=rows, comparisons={},
+    res = dict(block_s=block, guard_s=guard, device=device, sections=rows, comparisons={},
                recordings=[dict(name=r["name"], tx_source=r["tx_source"], warn=r["warn"], note=r["meta"].get("note"),
-                                seconds=r["n"] * DT, other_by_object=r["other_by_object"]) for r in recs])
+                                seconds=r["n"] * DT, other_by_object=r["other_by_object"], carrier_hz=r.get("carrier_hz"),
+                                clock=r.get("clock")) for r in recs])
     by = {}
     for r in recs:
         for lv, b in r["blocks"]:
@@ -675,7 +1000,7 @@ def analyse(recs, block, guard):
         print(f"  {lv} ({len(by[lv])} blocks) vs {ref} ({len(by[ref])} blocks)")
         print(f"    {'quantity':24s} {'unit':10s} {lv:>9s} {ref:>9s} {'change':>9s} {'p':>8s}")
         comp = {}
-        for key, name, unit in METRICS:
+        for key, name, unit in mets:
             xa = np.array([b[key] for b in by[lv]], float)
             xb = np.array([b[key] for b in by[ref]], float)
             ma = float(np.nanmean(xa)) if np.isfinite(xa).any() else np.nan
@@ -686,8 +1011,8 @@ def analyse(recs, block, guard):
             print(f"    {name:24s} {unit:10s} {fmt(ma):>9s} {fmt(mb):>9s} {fmt(ma - mb):>9s} "
                   f"{(f'{p:.2g}' if np.isfinite(p) else '-'):>8s}{flag}")
         res["comparisons"][f"{lv}_vs_{ref}"] = comp
-        touch = [nm for k, nm, _ in METRICS if k in TOUCH_KEYS and np.isfinite(comp[k]["p"]) and comp[k]["p"] < 0.001]
-        other = [nm for k, nm, _ in METRICS if k not in TOUCH_KEYS and np.isfinite(comp[k]["p"]) and comp[k]["p"] < 0.001]
+        touch = [nm for k, nm, _ in mets if k in TOUCH_KEYS and np.isfinite(comp[k]["p"]) and comp[k]["p"] < 0.001]
+        other = [nm for k, nm, _ in mets if k not in TOUCH_KEYS and np.isfinite(comp[k]["p"]) and comp[k]["p"] < 0.001]
         print("    -> touch / no-touch: " + (f"DIFFERS ({', '.join(touch)})" if touch else "no clear difference")
               + (f"; also differs: {', '.join(other)}" if other else ""))
     print("  (<- p < 0.001, (<) p < 0.01. Early vs late looks the same as an effect: see it follow the level with --repeat 2"
@@ -702,7 +1027,8 @@ def figure(path, recs, block):
     from matplotlib.patches import Patch
     levels = sorted({lv for r in recs for lv, _ in r["blocks"] if lv != "?"}, key=lv_key)
     nr, ncol = len(recs), 5
-    nm = int(np.ceil(len(METRICS) / ncol))
+    mets = METRICS_PAD if recs[0].get("device") == "pad" else METRICS
+    nm = int(np.ceil(len(mets) / ncol))
     H = 1.0 * nr + 2.1 * nm + 1.4
     fig = plt.figure(figsize=(12, H), facecolor=SURF)
     gs = fig.add_gridspec(nr + nm, ncol, height_ratios=[1.0] * nr + [2.1] * nm, hspace=0.8, wspace=0.3,
@@ -736,7 +1062,7 @@ def figure(path, recs, block):
         if i == nr - 1:
             ax.set_xlabel(f"time into the recording [{unit}]", fontsize=7, color=INK2)
     rng = np.random.default_rng(1)
-    for j, (key, name, unit_) in enumerate(METRICS):
+    for j, (key, name, unit_) in enumerate(mets):
         ax = fig.add_subplot(gs[nr + j // ncol, j % ncol])
         for xi, lv in enumerate(levels):
             v = np.array([b[key] for r in recs for l2, b in r["blocks"] if l2 == lv], float)
@@ -756,7 +1082,8 @@ def figure(path, recs, block):
     shown = sorted({lv for r in recs for lv, _, _ in r["sections"]}, key=lv_key)
     fig.legend(handles=[Patch(color=COLORS.get(lv, GRID), alpha=0.5, label=lv) for lv in shown], loc="upper right",
                ncol=len(shown), fontsize=7.5, frameon=False, bbox_to_anchor=(0.98, 1 - 0.2 / H))
-    fig.suptitle(f"Touch reports with the level held (shading = section level). Below: one dot = one {block:g} s block, bar = mean",
+    what = "OnePlus Pad touch events (adb getevent)" if recs[0].get("device") == "pad" else "Touch reports"
+    fig.suptitle(f"{what} with the level held (shading = section level). Below: one dot = one {block:g} s block, bar = mean",
                  fontsize=9.5, color=INK, x=0.06, ha="left", y=1 - 0.2 / H, va="top")
     fig.savefig(path, dpi=140, facecolor=SURF)
     plt.close(fig)
@@ -764,13 +1091,16 @@ def figure(path, recs, block):
 
 def compare(a):
     dirs = sorted({d for p in a.what for d in glob.glob(p) if os.path.isdir(d) and os.path.exists(os.path.join(d, "meta.json"))
-                   and os.path.exists(os.path.join(d, "messages.csv"))})
+                   and any(os.path.exists(os.path.join(d, f)) for f in ("messages.csv", PAD_FILE))})
     if not dirs:
         raise SystemExit("no hold recording among these (give data_touchevents/hold_<label>_* - quote the pattern)")
     txlogs = sorted(set(glob.glob(os.path.join(TE.OUT, "hold_tx_*.json"))
                         + [p for g in (a.tx or []) for p in glob.glob(g)]
                         + [p for d in dirs for p in glob.glob(os.path.join(os.path.dirname(d), "hold_tx_*.json"))]))
     recs = [load_recording(d, txlogs) for d in dirs]
+    if len({r["device"] for r in recs}) > 1:
+        raise SystemExit("recordings of different screens among these - compare each screen by itself:\n"
+                         + "\n".join(f"  {SCREEN.get(r['device'], r['device']):9s} {r['name']}" for r in recs))
     res = analyse(recs, a.block, a.guard)
     out = a.out or os.path.join(TE.OUT, f"hold_compare_{datetime.datetime.now():%Y%m%d_%H%M%S}")
     os.makedirs(out, exist_ok=True)
@@ -822,15 +1152,151 @@ def synth_messages(rng, h0, seconds, effect_at, rate=100.0, rest=True):
     return out
 
 
+# the OnePlus Pad's own 'getevent -lp' (OPD2203, 2026-11-30), the three devices with touch-like events
+SYN_PAD_LP = """add device 1: /dev/input/event6
+  name:     "touchpanel_pen"
+  events:
+    KEY (0001): BTN_DIGI              BTN_TOUCH             BTN_STYLUS            BTN_STYLUS2
+    ABS (0003): ABS_X                 : value 0, min 0, max 19999, fuzz 0, flat 0, resolution 0
+                ABS_Y                 : value 0, min 0, max 27999, fuzz 0, flat 0, resolution 0
+                ABS_PRESSURE          : value 0, min 0, max 4095, fuzz 0, flat 0, resolution 0
+  input props:
+    INPUT_PROP_DIRECT
+add device 2: /dev/input/event4
+  name:     "touchpanel"
+  events:
+    KEY (0001): KEY_F4                BTN_TOOL_FINGER       BTN_TOUCH
+    ABS (0003): ABS_PROFILE           : value 410, min 0, max 1000000, fuzz 0, flat 0, resolution 0
+                ABS_MT_SLOT           : value 0, min 0, max 9, fuzz 0, flat 0, resolution 0
+                ABS_MT_TOUCH_MAJOR    : value 0, min 0, max 255, fuzz 0, flat 0, resolution 0
+                ABS_MT_WIDTH_MAJOR    : value 0, min 0, max 0, fuzz 0, flat 0, resolution 0
+                ABS_MT_POSITION_X     : value 0, min 0, max 19999, fuzz 0, flat 0, resolution 0
+                ABS_MT_POSITION_Y     : value 0, min 0, max 27999, fuzz 0, flat 0, resolution 0
+                ABS_MT_TOOL_TYPE      : value 0, min 0, max 0, fuzz 0, flat 0, resolution 0
+                ABS_MT_TRACKING_ID    : value 0, min 0, max 65535, fuzz 0, flat 0, resolution 0
+                ABS_MT_PRESSURE       : value 0, min 0, max 0, fuzz 0, flat 0, resolution 0
+  input props:
+    INPUT_PROP_DIRECT
+add device 3: /dev/input/event8
+  name:     "OPPO Smart Touchpad"
+  events:
+    KEY (0001): BTN_MOUSE             BTN_TOOL_FINGER       BTN_TOUCH             BTN_TOOL_DOUBLETAP
+    ABS (0003): ABS_X                 : value 0, min 0, max 2459, fuzz 0, flat 0, resolution 32
+                ABS_MT_SLOT           : value 0, min 0, max 3, fuzz 0, flat 0, resolution 0
+                ABS_MT_POSITION_X     : value 0, min 0, max 2459, fuzz 0, flat 0, resolution 32
+                ABS_MT_POSITION_Y     : value 0, min 0, max 1253, fuzz 0, flat 0, resolution 31
+                ABS_MT_TRACKING_ID    : value 0, min 0, max 65535, fuzz 0, flat 0, resolution 0
+  input props:
+    INPUT_PROP_POINTER
+    INPUT_PROP_BUTTONPAD
+"""
+SYN_TP, SYN_PEN = "/dev/input/event4", "/dev/input/event6"
+SYN_PAD_CLOCK = 3553700.25                      # the made-up Pad's monotonic clock at the recording's start
+
+
+def ge_line(td, dev, typ, code, val):
+    """one line as 'getevent -lt' prints it"""
+    return f"[{td:15.6f}] {dev}: {typ:<12s} {code:<20s} {val if isinstance(val, str) else f'{val & 0xffffffff:08x}'}"
+
+
+def synth_pad_lines(rng, h0, seconds, effect_at, rate=120.0, rest=True):
+    """made-up pad_getevent.txt [(host arrival time, getevent line)]: the device list, then a finger put down 0.3 s in
+    (rest=True) and resting, a multi-touch report at `rate` (x, y, touch major, width major). The Pad's clock is
+    unrelated to the host's; every report arrives 2 ms + a random delay later. effect_at(s) True = the made-up carrier
+    effect: the touch drops ~40 times a minute for 0.2-1 s, the touch major grows 10 % and the pen device reports
+    about once a second"""
+    out = [(h0 - 0.01, ln) for ln in SYN_PAD_LP.splitlines() if ln.startswith("add device") or ln.lstrip().startswith("name:")]
+    if not rest:
+        return out
+    t, tid, down, up_until = 0.3, 100, False, 0.0
+    while t < seconds - 0.2:
+        td, h = SYN_PAD_CLOCK + t, h0 + t + 0.002 + rng.exponential(0.003)
+
+        def put(typ, code, val, dev=SYN_TP):
+            out.append((h, ge_line(td, dev, typ, code, val)))
+        eff = effect_at(t)
+        if eff and rng.random() < 1.0 / rate:
+            put("EV_ABS", "ABS_X", int(rng.integers(0, 19999)), SYN_PEN)
+            put("EV_SYN", "SYN_REPORT", 0, SYN_PEN)
+        gone = t < up_until or (eff and rng.random() < 40 / 60 / rate)
+        if gone and t >= up_until:
+            up_until = t + rng.uniform(0.2, 1.0)
+        if gone and down:
+            put("EV_ABS", "ABS_MT_TRACKING_ID", 0xFFFFFFFF)
+            put("EV_KEY", "BTN_TOUCH", "UP")
+            put("EV_KEY", "BTN_TOOL_FINGER", "UP")
+            put("EV_SYN", "SYN_REPORT", 0)
+            down = False
+        elif not gone:
+            if not down:
+                tid += 1
+                put("EV_ABS", "ABS_MT_TRACKING_ID", tid)
+            put("EV_ABS", "ABS_MT_POSITION_X", int(9000 + rng.normal(0, 8)))
+            put("EV_ABS", "ABS_MT_POSITION_Y", int(15000 + rng.normal(0, 8)))
+            put("EV_ABS", "ABS_MT_TOUCH_MAJOR", int(round(40 * (1.1 if eff else 1.0) + rng.normal(0, 2))))
+            put("EV_ABS", "ABS_MT_WIDTH_MAJOR", int(round(12 + rng.normal(0, 1))))
+            if not down:
+                put("EV_KEY", "BTN_TOUCH", "DOWN")
+                put("EV_KEY", "BTN_TOOL_FINGER", "DOWN")
+            put("EV_SYN", "SYN_REPORT", 0)
+            down = True
+        t += 1 / rate
+    return out
+
+
+STANDIN_ADB = r'''#!/usr/bin/env python3
+# stand-in for adb (touch_event_hold.py synth): answers the few calls of --device pad like a Pad with one finger tap
+import os, sys, time
+here = os.path.dirname(os.path.abspath(__file__))
+a = sys.argv[1:]
+if a[:1] == ["-s"]:
+    a = a[2:]
+LP = open(os.path.join(here, "lp.txt")).read()
+if a == ["get-state"]:
+    print("device")
+elif a == ["get-serialno"]:
+    print("STANDIN")
+elif a == ["shell", "getprop", "ro.product.model"]:
+    print("STAND-IN PAD")
+elif a == ["shell", "dumpsys", "power"]:
+    print("  mWakefulness=" + open(os.path.join(here, "wake.txt")).read().strip() + "\n  mStayOn=true\n  mScreenOffTimeoutSetting=1800000")
+elif a == ["shell", "getevent", "-lp"]:
+    print(LP, end="")
+elif a == ["shell", "getevent", "-lt"]:
+    for ln in LP.splitlines():
+        if ln.startswith("add device") or ln.lstrip().startswith("name:"):
+            print(ln, flush=True)
+
+    def ev(typ, code, val, dev="/dev/input/event4"):
+        print(f"[{time.monotonic() + 3141592.0:15.6f}] {dev}: {typ:<12s} {code:<20s} {val}", flush=True)
+    time.sleep(0.3)
+    ev("EV_ABS", "ABS_MT_TRACKING_ID", "0000002a")
+    for i in range(100):                        # 1 s of reports at 100 Hz
+        ev("EV_ABS", "ABS_MT_POSITION_X", f"{9000 + i % 7:08x}")
+        ev("EV_ABS", "ABS_MT_TOUCH_MAJOR", f"{40 + i % 3:08x}")
+        if i == 0:
+            ev("EV_KEY", "BTN_TOUCH", "DOWN")
+        ev("EV_SYN", "SYN_REPORT", "00000000")
+        time.sleep(0.01)
+    ev("EV_ABS", "ABS_MT_TRACKING_ID", "ffffffff")
+    ev("EV_KEY", "BTN_TOUCH", "UP")
+    ev("EV_SYN", "SYN_REPORT", "00000000")
+    time.sleep(3600)
+else:
+    sys.exit("stand-in adb: unexpected call " + " ".join(a))
+'''
+
+
 def synth(a):
     import tempfile
     rng = np.random.default_rng(20261130)
     root = tempfile.mkdtemp(prefix="hold_synth_")
     H0 = 1796000000.0                           # made-up host wall clock
 
-    def make(name, levels, section, effect_lv, lead=0.0, rest=True, txfile=False, wall_skew=0.0):
+    def make(name, levels, section, effect_lv, lead=0.0, rest=True, txfile=False, wall_skew=0.0, device="maxtouch"):
         """one made-up recording; the board's sequence starts `lead` s into it. effect_lv = the levels with an effect.
-        txfile: the board log as a separate hold_tx file (two-laptop mode), its wall clock off by wall_skew s"""
+        txfile: the board log as a separate hold_tx file (two-laptop mode), its wall clock off by wall_skew s.
+        device 'pad': a made-up Pad's getevent lines instead of the maXTouch's messages"""
         d = os.path.join(root, name)
         os.makedirs(d)
         sched = [[lv, H0 + lead + i * section, H0 + lead + (i + 1) * section] for i, lv in enumerate(levels)]
@@ -839,15 +1305,25 @@ def synth(a):
         def eff(s):
             j = int((s - lead) // section)
             return s >= lead and j < len(levels) and levels[j] in effect_lv
-        with open(os.path.join(d, "messages.csv"), "w") as f:
-            f.write("host_t,hex\n")
-            for t, h in synth_messages(rng, H0, secs, eff, rest=rest):
-                f.write(f"{t:.6f},{h}\n")
         lg = dict(kind="hold_tx", levels=levels, section_s=section, repeat=1, dry=False, schedule=sched)
         meta = dict(kind="hold", mode="record" if txfile else "run", levels=levels, section_s=section, label="synth",
-                    seconds_recorded=secs, host_t_start=H0, touch_ids=SYN_IDS, note="MADE-UP",
-                    chip=dict(tchaux=SYN_TCHAUX, report_types={str(k): v for k, v in SYN_TYPES.items()}),
-                    polling=dict(gap_ms_max=3.0))
+                    seconds_recorded=secs, host_t_start=H0, note="MADE-UP")
+        if device == "pad":
+            with open(os.path.join(d, PAD_FILE), "w") as f:
+                for t, ln in synth_pad_lines(rng, H0, secs, eff, rest=rest):
+                    f.write(f"{t:.6f} {ln}\n")
+            devs = pad_devices(SYN_PAD_LP)
+            lg["carrier_asked_hz"] = CARRIERS["pad"]
+            meta.update(device="pad", getevent_alive_at_end=True, wakefulness_at_end="Awake",
+                        pad=dict(model="MADE-UP PAD", touch=[x for x in devs if x["name"] == "touchpanel"],
+                                 devices={x["path"]: x["name"] for x in devs}))
+        else:
+            with open(os.path.join(d, "messages.csv"), "w") as f:
+                f.write("host_t,hex\n")
+                for t, h in synth_messages(rng, H0, secs, eff, rest=rest):
+                    f.write(f"{t:.6f},{h}\n")
+            meta.update(touch_ids=SYN_IDS, polling=dict(gap_ms_max=3.0),
+                        chip=dict(tchaux=SYN_TCHAUX, report_types={str(k): v for k, v in SYN_TYPES.items()}))
         if txfile:
             for x in lg["schedule"]:
                 x[1] += wall_skew
@@ -899,6 +1375,117 @@ def synth(a):
     good = bool(gg["pointers"][0] == 1 and gg["pointers"][250] == 0 and gg["downs"].sum() == 0 and gg["lifts"].sum() == 1)
     print(f"\nfinger already down at the start: touching from 0 s, no touch start, one lift -> {'as expected' if good else 'NOT AS EXPECTED'}")
     ok &= good
+    # ---- the OnePlus Pad path (--device pad): made-up getevent recordings, the parser, and a stand-in adb
+    g, res = check("PAD, 1 min, 1A then 4A, an effect at 1A",
+                   [make("hold_synth_pad_1A-4A_eff", ["1A", "4A"], 30.0, {"1A"}, device="pad")], {"1A_vs_4A": True})
+    c = res["comparisons"]["1A_vs_4A"]
+    ck = res["recordings"][0]["clock"]
+    g2 = (c["other"]["p"] < 0.01 and c["other"]["diff"] > 0 and c["major"]["diff"] > 0 and np.isfinite(c["width"]["mean"])
+          and abs(ck["offset_s"] - (H0 - SYN_PAD_CLOCK + 0.002)) < 0.002)
+    print(f"  pen events and touch major higher at 1A; Pad clock placed within {abs(ck['offset_s'] - (H0 - SYN_PAD_CLOCK + 0.002)) * 1e3:.2f} ms: "
+          f"{'as expected' if g2 else 'NOT AS EXPECTED'}")
+    ok &= g and g2
+    g, _ = check("PAD, 1 min, 1A then 4A, no effect",
+                 [make("hold_synth_pad_1A-4A_none", ["1A", "4A"], 30.0, set(), device="pad")], {"1A_vs_4A": False})
+    ok &= g
+    g, _ = check("PAD, two laptops: recording 20 s before the board, board log separate (wall clocks 0.3 s apart), effect at 1A",
+                 [make("hold_synth_pad_split", ["1A", "4A"], 30.0, {"1A"}, lead=20.0, txfile=True, wall_skew=0.3, device="pad")],
+                 {"1A_vs_4A": True, "off_vs_4A": False})
+    ok &= g
+    g, res = check("PAD, two long separate recordings: finger resting at 1A, not one event at 4A",
+                   [make("hold_synth_pad_1A_rest", ["1A"], 120.0, set(), device="pad"),
+                    make("hold_synth_pad_4A_empty", ["4A"], 120.0, set(), rest=False, device="pad")], {"1A_vs_4A": True})
+    w = {q["level"]: q["whole"]["touching"] for q in res["sections"] if q["whole"] and q["level"] != "off"}
+    g2 = w.get("4A") == 0.0 and w.get("1A", 0) > 99.0
+    print(f"  touching 1A {w.get('1A', float('nan')):.1f} %, 4A {w.get('4A', float('nan')):.1f} % -> {'as expected' if g2 else 'NOT AS EXPECTED'}")
+    ok &= g and g2
+    try:
+        compare(types.SimpleNamespace(what=[os.path.join(root, "hold_synth_pad_1A-4A_eff"), os.path.join(root, "hold_synth_1A-4A_eff")],
+                                      block=a.block, guard=a.guard, tx=None, out=os.path.join(root, "cmp_mixed")))
+        good = False
+    except SystemExit:
+        good = True
+    print(f"\nPad and maXTouch recordings in one compare: refused -> {'as expected' if good else 'NOT AS EXPECTED'}")
+    ok &= good
+    # the parser: two fingers in two slots, the pen, a gesture key; the Pad's clock 5000.002 s behind the host's
+    TPD = [dict(path=SYN_TP, slot=0)]
+    NAMES = {SYN_TP: "touchpanel", SYN_PEN: "touchpanel_pen"}
+    L = [(10.0, SYN_TP, "EV_ABS", "ABS_MT_TRACKING_ID", 1), (10.0, SYN_TP, "EV_ABS", "ABS_MT_POSITION_X", 100),
+         (10.0, SYN_TP, "EV_ABS", "ABS_MT_TOUCH_MAJOR", 40), (10.0, SYN_TP, "EV_KEY", "BTN_TOUCH", "DOWN"),
+         (10.0, SYN_TP, "EV_SYN", "SYN_REPORT", 0),
+         (10.1, SYN_TP, "EV_ABS", "ABS_MT_SLOT", 1), (10.1, SYN_TP, "EV_ABS", "ABS_MT_TRACKING_ID", 2),
+         (10.1, SYN_TP, "EV_ABS", "ABS_MT_POSITION_X", 900), (10.1, SYN_TP, "EV_SYN", "SYN_REPORT", 0),
+         (10.2, SYN_TP, "EV_ABS", "ABS_MT_SLOT", 0), (10.2, SYN_TP, "EV_ABS", "ABS_MT_TRACKING_ID", 0xFFFFFFFF),
+         (10.2, SYN_TP, "EV_SYN", "SYN_REPORT", 0),
+         (10.3, SYN_TP, "EV_ABS", "ABS_MT_SLOT", 1), (10.3, SYN_TP, "EV_ABS", "ABS_MT_POSITION_X", 905),
+         (10.3, SYN_TP, "EV_ABS", "ABS_MT_TOOL_TYPE", "MT_TOOL_FINGER"), (10.3, SYN_TP, "EV_SYN", "SYN_REPORT", 0),
+         (10.4, SYN_TP, "EV_ABS", "ABS_MT_TRACKING_ID", 0xFFFFFFFF), (10.4, SYN_TP, "EV_KEY", "BTN_TOUCH", "UP"),
+         (10.4, SYN_TP, "EV_SYN", "SYN_REPORT", 0),
+         (10.45, SYN_PEN, "EV_KEY", "BTN_TOUCH", "DOWN"), (10.45, SYN_PEN, "EV_ABS", "ABS_X", 5000),
+         (10.45, SYN_PEN, "EV_SYN", "SYN_REPORT", 0),
+         (10.5, SYN_TP, "EV_KEY", "KEY_F4", "DOWN"), (10.5, SYN_TP, "EV_SYN", "SYN_REPORT", 0)]
+    rows = [(td + 5000.002 + (0.0 if i == 3 else 0.004 + 0.001 * (i % 5)), ge_line(td, *x)) for i, (td, *x) in enumerate(L)]
+    ev, other, ck = pad_events(rows, TPD, NAMES)
+    gg = grid(dict(ev=ev, other=other, w0=5010.0, n=60))
+    good = (list(ev["action"]) == ["DOWN", "MOVE", "POINTER_DOWN", "POINTER_UP", "MOVE", "MOVE", "UP"]
+            and list(ev["npointers"]) == [1, 2, 2, 2, 1, 1, 1] and abs(ck["offset_s"] - 5000.002) < 1e-6
+            and abs(ev["t"][0] - 5010.002) < 1e-6 and ev["major"][0] == 40 and ev["x"][5] == 905
+            and [n for _, n in other] == ["touchpanel_pen", "touchpanel_pen", "touchpanel KEY_F4"]
+            and [gg["pointers"][i] for i in (2, 15, 25, 35, 45)] == [1, 2, 1, 1, 0] and gg["downs"].sum() == 2 and gg["lifts"].sum() == 2)
+    print(f"\nPad parser: {' '.join(ev['action'])}; pointers {' '.join(str(n) for n in ev['npointers'])}; other {[n for _, n in other]} -> "
+          f"{'as expected' if good else 'NOT AS EXPECTED'}")
+    ok &= good
+    # a finger already resting when the recording starts: values without a tracking ID -> down from 0 s, no touch start
+    L = [(20.5, SYN_TP, "EV_ABS", "ABS_MT_TOUCH_MAJOR", 41), (20.5, SYN_TP, "EV_SYN", "SYN_REPORT", 0),
+         (22.0, SYN_TP, "EV_ABS", "ABS_MT_TRACKING_ID", 0xFFFFFFFF), (22.0, SYN_TP, "EV_SYN", "SYN_REPORT", 0)]
+    ev, _, _ = pad_events([(td + 100.0, ge_line(td, *x)) for td, *x in L], TPD, NAMES)
+    gg = grid(dict(ev=ev, other=[], w0=120.0, n=300))
+    good = bool(gg["pointers"][0] == 1 and gg["pointers"][250] == 0 and gg["downs"].sum() == 0 and gg["lifts"].sum() == 1)
+    print(f"Pad, finger already down at the start: touching from 0 s, no touch start, one lift -> {'as expected' if good else 'NOT AS EXPECTED'}")
+    ok &= good
+    # the recorder against a stand-in adb: device list, screen check, live stamping, then the analysis of what it wrote
+    global ADB
+    sd = os.path.join(root, "standin")
+    os.makedirs(sd)
+    open(os.path.join(sd, "adb"), "w").write(STANDIN_ADB)
+    os.chmod(os.path.join(sd, "adb"), 0o755)
+    open(os.path.join(sd, "lp.txt"), "w").write(SYN_PAD_LP)
+    real_adb, ADB = ADB, os.path.join(sd, "adb")
+    ns = types.SimpleNamespace(serial=None, device="pad", label="standin", levels=["1A"], section=1.0, repeat=1, carrier=CARRIERS["pad"],
+                               note="STAND-IN ADB")
+    try:
+        open(os.path.join(sd, "wake.txt"), "w").write("Asleep")
+        try:
+            pad_check(ns, 10.0)
+            refused = False
+        except SystemExit as e:
+            refused = "OFF" in str(e)
+        open(os.path.join(sd, "wake.txt"), "w").write("Awake")
+        info = pad_check(ns, 10.0)
+        d = os.path.join(root, "hold_standin_pad")
+        os.makedirs(d)
+        r = PadRecorder(d, ns, info)
+        time.sleep(1.0)
+        live = r.poll()
+        time.sleep(0.8)
+        rec = r.stop()
+    finally:
+        ADB = real_adb
+    write_meta(d, ns, rec, "run", dict(kind="hold_tx", schedule=[["1A", rec["host_t_start"], rec["host_t_end"]]],
+                                       carrier_asked_hz=ns.carrier))
+    q = load_recording(d, [])
+    gg = grid(q)
+    touch_s = float(np.sum(gg["pointers"] >= 1)) * DT
+    good = (refused and [x["name"] for x in info["touch"]] == ["touchpanel"] and len(info["devices"]) == 3
+            and info["model"] == "STAND-IN PAD" and "TOUCH" in live and rec["touch_starts_live"] == 1 and rec["lifts_live"] == 1
+            and rec["getevent_alive_at_end"] and rec["wakefulness_at_end"] == "Awake" and rec["reports"] == 101
+            and gg["downs"].sum() == 1 and gg["lifts"].sum() == 1 and 0.9 < touch_s < 1.3
+            and q["clock"]["latency_ms_median"] < 50 and not q["warn"])
+    print(f"Pad recorder against a stand-in adb: screen off refused {refused}; touchscreen {[x['name'] for x in info['touch']]} of "
+          f"{len(info['devices'])} devices; {rec['reports']} reports, {rec['touch_starts_live']} start / {rec['lifts_live']} lift live, "
+          f"touching {touch_s:.2f} s, lines median {q['clock']['latency_ms_median']:.1f} ms behind the fastest; warnings {q['warn']} -> "
+          f"{'as expected' if good else 'NOT AS EXPECTED'}")
+    ok &= good
     # the board side without a board: the schedule and its keep-alives against a stand-in device
     calls = []
 
@@ -931,7 +1518,12 @@ def main():
     ap.add_argument("--repeat", type=int, default=1, help="run / tx / record: the sequence this many times (default 1)")
     ap.add_argument("--label", default="test")
     ap.add_argument("--note", default="", help="how the finger was (resting / hovering), electrode sites, ... - kept in meta.json")
-    ap.add_argument("--carrier", type=float, default=CARRIER, help="run / tx: carrier [Hz] (default 159585, the maXTouch carrier of the BER tools; nearest 16 MHz / N)")
+    ap.add_argument("--device", choices=("maxtouch", "pad"), default="maxtouch", help="the screen: maxtouch = the EVK on "
+                    "USB (default); pad = the OnePlus Pad (any Android screen) over adb getevent, no root. Give it to tx too "
+                    "(it sets the carrier)")
+    ap.add_argument("--serial", help="--device pad: adb serial, if more than one Android device is connected")
+    ap.add_argument("--carrier", type=float, help="run / tx: carrier [Hz], nearest 16 MHz / N (default 159585 = the maXTouch "
+                    "carrier of the BER tools; with --device pad 121500)")
     ap.add_argument("--current-ma", type=float, help="run / tx: current of the max level (IEC 60601-1 check), e.g. 2.5")
     ap.add_argument("--dry", action="store_true", help="run / tx: the firmware's dry mode - everything as usual, nothing injected")
     ap.add_argument("--delay", type=float, default=5.0, help="run / tx: countdown before the first level [s]")
@@ -942,6 +1534,8 @@ def main():
     ap.add_argument("--out", help="compare: output folder (default data_touchevents/hold_compare_<time>)")
     ap.add_argument("--port", help="serial port of the board (default: found by itself)")
     a = ap.parse_args()
+    if a.carrier is None:
+        a.carrier = CARRIERS[a.device]
     a.levels = [s.strip().upper() for s in a.levels.split(",") if s.strip()]
     bad = [s for s in a.levels if s not in LEVELS]
     if bad or not a.levels:
