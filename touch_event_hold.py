@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Touch events under HELD levels: does injecting current change the phone's touch / no-touch reports at all? (2026-11-30)
+Touch events under HELD levels: does injecting current change the maXTouch's touch / no-touch reports at all? (2026-11-30)
 
 
 
@@ -18,12 +18,18 @@ python touch_event_hold.py compare 'data_touchevents/hold_direct_*'
 
 
 The plainest test before any pattern or frame: hold the ADG729 on one level for a while, then on another, and record
-the phone's ordinary touch reports throughout - 1A = the max level (current injected), 4A = the switch on VREF
-(nothing injected). The carrier keeps running on P1.3 in every section, only the switch moves, so the sections differ
-in the injected current only. One command = one recording; the board switches the levels by itself, and 'compare'
-cuts the recording into its sections and compares the levels.
+the maXTouch controller's own touch reports throughout - 1A = the max level (current injected), 4A = the switch on
+VREF (nothing injected). The carrier keeps running on P1.3 in every section, only the switch moves, so the sections
+differ in the injected current only. One command = one recording; the board switches the levels by itself, and
+'compare' cuts the recording into its sections and compares the levels.
 
-  ONE LAPTOP (the board and the phone's adb here), all automatic:
+The touch reports are the controller's T100 messages, polled over the EVK's USB HID control interface (T44 message
+count / T5 message processor, every ~2 ms, read only - touch_drive_rx.T5Reader) and stamped with the laptop's clock.
+No adb, no phone. Nothing else may use the EVK while recording (a BER receiver, maxtouch_* tools): they share the
+control interface. The controller reports CHANGES: put the finger on AFTER the recording has started (a finger that
+was already resting before may go unreported until it moves).
+
+  ONE LAPTOP (the board and the maXTouch EVK on this laptop), all automatic:
       python touch_event_hold.py run --levels 1A,4A --section 30 --current-ma 2.5 --label direct
             1 min: 30 s injection, then 30 s nothing
       python touch_event_hold.py run --levels 1A,2A,3A,4A --section 30 --current-ma 2.5 --label direct
@@ -32,15 +38,15 @@ cuts the recording into its sections and compares the levels.
       python touch_event_hold.py run --levels 4A --section 300 --current-ma 2.5 --label direct      recordings
       [--repeat 2]  the whole sequence twice (1A,4A,1A,4A): an effect of the current follows the level, drift does not
       [--dry]       rehearsal: the firmware's dry mode (P1.3 released, every switch open) - nothing is injected
-    'run' starts the recording (adb shell getevent -lt, root-free), counts down --delay s, runs the levels, switches
-    the carrier off, stops the recording 1 s later.
+    'run' starts the recording, counts down --delay s (finger on now), runs the levels, switches the carrier off,
+    stops the recording 1 s later.
 
-  TWO LAPTOPS (the board on one, the phone on the other): the SAME --levels / --section / --repeat on both
-      phone laptop FIRST:  python touch_event_hold.py record --levels 1A,4A --section 30 --label direct
-      board laptop:        python touch_event_hold.py tx     --levels 1A,4A --section 30 --current-ma 2.5 --label direct
+  TWO LAPTOPS (the board on one, the maXTouch EVK on the other): the SAME --levels / --section / --repeat on both
+      maXTouch laptop FIRST:  python touch_event_hold.py record --levels 1A,4A --section 30 --label direct
+      board laptop:           python touch_event_hold.py tx     --levels 1A,4A --section 30 --current-ma 2.5 --label direct
     'record' runs for the whole sequence + --lead s (default 30 s): start 'tx' within the lead. The board's log
     (data_touchevents/hold_tx_*.json) places the sections in the recording by the laptops' wall clocks (NTP-synced
-    machines agree to well under the 1 s guard): copy it into the phone laptop's data_touchevents/ before 'compare'.
+    machines agree to well under the 1 s guard): copy it into the maXTouch laptop's data_touchevents/ before 'compare'.
 
   the comparison (any laptop; any number of recordings, globs ok)
       python touch_event_hold.py compare 'data_touchevents/hold_direct_*'          [--block 3] [--guard 1] [--tx LOG]
@@ -52,23 +58,25 @@ carrier at all). --current-ma (the IEC 60601-1 check of the max level) is asked 
 the same way throughout - resting on the screen, or held at a fixed height above it - and write it down with --note.
 
 What 'compare' does
-  the window   getevent prints nothing while nothing touches, so each recording starts with the phone's clocks
-      (monotonic from /proc/timer_list, boot time, wall time); the one that brackets the events places them in the
-      recording window. A recording without a single event is a valid result: no touch for the whole window.
+  touches      a T100 touch report ID is down while its messages carry DETECT (status bit 7). A recording without a
+      single message is a valid result: no touch for the whole window. 'record' refuses to start when the T100 touch
+      reports are switched off (RPTEN cleared, e.g. left so by a BER run): that would read as "no touch" falsely.
   sections     from the board's switch times (run: kept in meta.json; tx: the hold_tx log, matched by time); --guard s
       on both sides of every switch are left out (switching transients, clock offsets).
-  quantities (10 ms grid)  touching = % of the time a pointer is down; 2+ pointers = % with two or more; touch starts
-      / lifts = pointers going down / up per min; reports = touch reports per s while touching; major, pressure =
-      mean of the first pointer; jitter = path length of the first pointer per s of touching.
+  quantities (10 ms grid)  touching = % of the time a touch is down; 2+ pointers = % with two or more; touch starts
+      / lifts = touches going down / up per min; reports = T100 touch messages per s while touching; amplitude, area
+      = the T100 auxiliary bytes of the first touch (if TCHAUX has them on); jitter = path length of the first touch
+      per s of touching; other msgs = controller messages that are not touch reports (T6 status / calibration, T72
+      noise suppression, T100 screen status, ...) per min - the panel can react to a carrier without any touch.
   per level    the quantities in blocks of --block s (default 3 s) inside the sections, all recordings pooled; each
       level against 4A (the "nothing" reference; else the first level): mean, difference, Mann-Whitney p over blocks.
-  CAUTION  1A first and 4A second is also "early" against "late": finger creep or the phone's own adaptation look
+  CAUTION  1A first and 4A second is also "early" against "late": finger creep or the controller's own adaptation look
       the same as an effect. Neighbouring blocks are not independent, so p is optimistic. Before trusting a
       difference, see it follow the level with --repeat 2 or the reverse order (--levels 4A,1A).
   figure   compare.png: the pointers over time for every recording with the sections coloured by level, and the
       block values of every quantity by level.
 
-Output: data_touchevents/hold_<label>_<levels>_<time>/ (getevent.txt, meta.json);
+Output: data_touchevents/hold_<label>_<levels>_<time>/ (messages.csv = host time + raw controller message, meta.json);
         data_touchevents/hold_tx_<label>_<levels>_<time>.json (board log, tx only);
         data_touchevents/hold_compare_<time>/ (compare.png, compare_result.json).
 """
@@ -80,9 +88,7 @@ import glob
 import json
 import os
 import re
-import shutil
 import signal
-import subprocess
 import sys
 import time
 import types
@@ -91,24 +97,30 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import touch_event_ber as TE                    # noqa: E402  (getevent reader, output folder; no hardware there)
+import touch_event_ber as TE                    # noqa: E402  (output folder; no hardware there)
 
 LEVELS = {"1A": 0, "2A": 1, "3A": 2, "4A": 3}   # ADG729 input -> MspTRX 'amp' index
 ORDER = ("1A", "2A", "3A", "4A", "off")
 REFERENCE = "4A"
-CARRIER = 121500.0                              # as touch_event_probe.py (where the OnePlus Pad answers most)
+CARRIER = 159585.0                              # the maXTouch carrier of ask_trx_ber / msp_trx_ber (ask_trx_ber.CARRIER)
 DT = 0.01                                       # grid [s]
 KEEPALIVE_S = 5.0                               # the firmware drops a cw after 60 s without a byte
 POST_S = 1.0                                    # run: recording kept on after the carrier is off
-ANCHOR_CMD = ("grep -m1 'now at' /proc/timer_list 2>/dev/null; echo uptime $(cat /proc/uptime); "
-              "echo realtime $(date +%s.%N); exec getevent -lt")
-CLOCKS = ("monotonic", "boottime", "realtime")  # tried in this order
+T100 = 100
+T100_TCHAUX = 3                                 # T100 config byte: which auxiliary bytes follow x / y in a touch message
+AUX_VECT, AUX_AMPL, AUX_AREA = 0x01, 0x02, 0x04  # in this order after byte 6 (as the Linux atmel_mxt_ts driver)
+EV_DOWN = (4, 8, 9)                             # T100 event codes DOWN, DOWNSUP, DOWNUP (status low nibble)
+OBJ_NAMES = {5: "T5 message processor", 6: "T6 command processor (status / calibration)", 9: "T9 touch", 15: "T15 key array",
+             25: "T25 self test", 42: "T42 touch suppression", 46: "T46 CTE", 56: "T56 shieldless", 61: "T61 timer",
+             70: "T70 event trigger", 72: "T72 noise suppression", 80: "T80 retransmission", 100: "T100 screen status / reserved",
+             108: "T108 noise suppression (self cap)", 109: "T109 self-cap global"}
 UPS = ("UP", "POINTER_UP")
 DOWNS = ("DOWN", "POINTER_DOWN")
 TOUCH_KEYS = ("touching", "downs", "lifts", "multi")
 METRICS = (("touching", "touching", "% of time"), ("downs", "touch starts", "per min"), ("lifts", "lifts", "per min"),
-           ("multi", "2+ pointers", "% of time"), ("reports", "reports while touching", "per s"),
-           ("major", "touch major", "raw units"), ("pressure", "pressure", "raw units"), ("jitter", "position jitter", "px per s"))
+           ("multi", "2+ pointers", "% of time"), ("reports", "touch msgs while touching", "per s"),
+           ("major", "touch area", "raw units"), ("pressure", "touch amplitude", "raw units"),
+           ("jitter", "position jitter", "px per s"), ("other", "other controller msgs", "per min"))
 COLORS = {"1A": "#257de0", "4A": "#f47230", "2A": "#00b894", "3A": "#6a4ce2", "off": "#898781"}   # categorical slots 1, 2, 3, 7
 INK, INK2, GRID, SURF = "#191919", "#666666", "#e7e7e7", "#ffffff"
 
@@ -207,72 +219,79 @@ def seq_line(a, i, lv, e):
     return f"section {i + 1}/{len(sequence(a))}  {lv:2s}  {e:6.1f} / {total:g} s"
 
 
-# ================================================================ the phone: getevent with clock anchors
-def need_adb(a):
-    if not shutil.which("adb"):
-        raise SystemExit("adb is not installed on this laptop - with the phone on another laptop use 'record' there "
+# ================================================================ the maXTouch: the controller's own touch messages
+def mxt_check():
+    """the EVK is on USB and its T100 touch reports are on; -> chip info + TCHAUX + report-ID map (read only)"""
+    try:
+        import maxtouch_hid as MH
+        import touch_drive_rx as TD
+    except ImportError as e:
+        raise SystemExit(f"the maXTouch tools do not import here ({e}) - record on the laptop with the EVK")
+    if not MH.hid.enumerate(MH.VENDOR_ID, MH.PRODUCT_ID):
+        raise SystemExit("no maXTouch EVK on this laptop's USB - with the EVK on another laptop use 'record' there "
                          "and 'tx' here")
-    r = TE.adb(a, "get-state", capture_output=True, text=True)
-    if r.stdout.strip() != "device":
-        raise SystemExit("no phone on adb (" + (r.stderr.strip() or r.stdout.strip() or "adb get-state") + ")")
+    chip = TD.chip_info()
+    if chip.get("error"):
+        raise SystemExit(f"maXTouch: {chip['error']} (another program using the EVK?)")
+    if not chip.get("touch_reports_on"):
+        raise SystemExit("the maXTouch's T100 touch reports are OFF (RPTEN cleared - an earlier BER run leaves it so): "
+                         "the controller would report no touch at all, which would read as 'no touch'. Unplug and "
+                         "replug the EVK (restores its defaults), then start again.")
+    m = MH.MaxTouchHid()
+    try:
+        m.load_info()
+        t100 = m.object_address(T100, 0)
+        chip["tchaux"] = int(m.read_register(t100 + T100_TCHAUX, 1)[0]) if t100 is not None else 0
+        chip["report_types"] = {str(k): int(v) for k, v in m._report_id_to_type.items()}
+        chip["id"] = {k: int(v) for k, v in vars(m.id_info).items()}
+    finally:
+        m.close()
+    return chip
 
 
 class Recorder:
-    """'adb shell getevent -lt' into <dir>/getevent.txt, preceded by the phone's clocks; counts touches as they come"""
+    """the controller's messages for the whole recording (touch_drive_rx.T5Reader: T44 / T5 polled read only, each
+    message stamped with the host time of its poll); counts touches as they come; messages.csv at the end"""
 
-    def __init__(self, a, d):
-        self.path = os.path.join(d, "getevent.txt")
-        self.f = open(self.path, "w")
-        self.t_start, self.t_first_line, self.pos = time.time(), None, 0
-        self.p = subprocess.Popen(["adb"] + (["-s", a.serial] if a.serial else []) + ["shell", ANCHOR_CMD],
-                                  stdout=self.f, stderr=subprocess.STDOUT)
-        self.downs = self.lifts = 0
-        self.buf = ""
-
-    def wait_first_line(self, timeout=10.0):
-        """the phone's clock line marks the start of the window on the host clock: wait for it closely"""
-        end = time.time() + timeout
-        while self.t_first_line is None and time.time() < end:
-            if os.path.getsize(self.path) > 0:
-                self.t_first_line = time.time()
-            else:
-                time.sleep(0.005)
-        if self.t_first_line is None:
-            self.stop()
-            raise SystemExit("getevent printed nothing in 10 s (adb shell hung?)")
+    def __init__(self, d, chip):
+        import touch_drive_rx as TD
+        self.d, self.chip = d, chip
+        self.r = TD.T5Reader()
+        self.ids = set(self.r.touch_ids)
+        self.t_start = time.time()
+        self.r.start()
+        self.seen, self.active, self.downs, self.lifts = 0, set(), 0, 0
 
     def poll(self):
-        """-> one status line; reads what getevent wrote since the last call"""
-        with open(self.path, errors="replace") as f:
-            f.seek(self.pos)
-            chunk = f.read()
-            self.pos = f.tell()
-        if chunk and self.t_first_line is None:
-            self.t_first_line = time.time()
-        self.buf += chunk
-        lines = self.buf.split("\n")
-        self.buf = lines.pop()
-        for ln in lines:
-            if "ABS_MT_TRACKING_ID" in ln:
-                if ln.rstrip().endswith("ffffffff"):
-                    self.lifts += 1
-                else:
+        """-> one status line, from the messages read since the last call"""
+        msgs = self.r.msgs
+        n = len(msgs)
+        for _, h in msgs[self.seen:n]:
+            b = bytes.fromhex(h)
+            if len(b) >= 2 and b[0] in self.ids:
+                if b[1] & 0x80 and b[0] not in self.active:
+                    self.active.add(b[0])
                     self.downs += 1
-        alive = self.p.poll() is None
-        return f"touch starts {self.downs:4d}  lifts {self.lifts:4d}" + ("" if alive else "  ** getevent ended **")
+                elif not b[1] & 0x80 and b[0] in self.active:
+                    self.active.discard(b[0])
+                    self.lifts += 1
+        self.seen = n
+        return (f"touch starts {self.downs:4d}  lifts {self.lifts:4d}  {'TOUCH   ' if self.active else 'no touch'}  msgs {n:6d}"
+                + (f"  ** reader stopped: {self.r.err} **" if self.r.err else ""))
 
     def stop(self):
         self.poll()
         t_end = time.time()
-        self.p.terminate()
-        try:
-            self.p.wait(3)
-        except subprocess.TimeoutExpired:
-            self.p.kill()
-        self.f.close()
-        t0 = self.t_first_line or self.t_start
-        return dict(host_t_start=self.t_start, host_t_first_line=self.t_first_line, host_t_end=t_end,
-                    seconds_recorded=t_end - t0, touch_starts_live=self.downs, lifts_live=self.lifts)
+        self.r.stop.set()
+        self.r.join(2.0)
+        with open(os.path.join(self.d, "messages.csv"), "w") as f:
+            f.write("host_t,hex\n")
+            for t, h in list(self.r.msgs):
+                f.write(f"{t:.6f},{h}\n")
+        return dict(host_t_start=self.t_start, host_t_end=t_end, seconds_recorded=t_end - self.t_start,
+                    touch_starts_live=self.downs, lifts_live=self.lifts, messages=len(self.r.msgs),
+                    touch_ids=sorted(int(i) for i in self.ids), chip=self.chip, polling=self.r.poll_stats(),
+                    reader_error=self.r.err)
 
 
 def write_meta(d, a, rec, mode, tx=None):
@@ -291,16 +310,21 @@ def tx_log(a, info, sched, cw, extra=None):
 
 
 def run(a):
-    """board + phone on this laptop: recording first, then the levels, carrier off, recording off"""
-    need_adb(a)
+    """board + maXTouch EVK on this laptop: recording first, then the levels, carrier off, recording off"""
+    chip = mxt_check()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     dev, info = open_board(a)
     print(f"Transmitter: {info['line']}")
     d = TE.run_dir(f"hold_{a.label}_{tag(a)}")
-    sched, cw, r = [], None, Recorder(a, d)
+    sched, cw = [], None
     try:
-        r.wait_first_line()
-        countdown(a.delay, f"recording; {sequence(a)[0]} on")
+        r = Recorder(d, chip)
+    except BaseException:
+        board_off(dev, a.dry)
+        raise
+    print(f"maXTouch: recording the controller's messages (T100 touch report IDs {sorted(r.ids)}, TCHAUX 0x{chip['tchaux']:02x})")
+    try:
+        countdown(a.delay, f"recording; finger on the screen NOW; {sequence(a)[0]} on")
         cw = run_sequence(dev, a, sched, lambda i, lv, e: print(f"\r  {seq_line(a, i, lv, e)}   {r.poll()}  ", end="", flush=True))
         print(f"\n  carrier off, recording {POST_S:g} s more")
         time.sleep(POST_S)
@@ -320,12 +344,12 @@ def run(a):
 
 
 def tx(a):
-    """board only: the levels; the phone laptop's 'record' is already running"""
+    """board only: the levels; the maXTouch laptop's 'record' is already running"""
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     os.makedirs(TE.OUT, exist_ok=True)
     path = os.path.join(TE.OUT, f"hold_tx_{a.label}_{tag(a)}_{datetime.datetime.now():%Y%m%d_%H%M%S}.json")
     dev, info = open_board(a)
-    print(f"Transmitter: {info['line']}\n  ('record' with the same --levels / --section / --repeat must be running on the phone laptop)")
+    print(f"Transmitter: {info['line']}\n  ('record' with the same --levels / --section / --repeat must be running on the maXTouch laptop)")
     sched, cw, stopped = [], None, False
     try:
         countdown(a.delay, f"{sequence(a)[0]} on")
@@ -339,23 +363,23 @@ def tx(a):
     finally:
         board_off(dev, a.dry)
         json.dump(tx_log(a, info, sched, cw, dict(stopped_early=stopped)), open(path, "w"), indent=1)
-    print(f"carrier off.  board log: {os.path.relpath(path, HERE)}  - copy it to the phone laptop's "
+    print(f"carrier off.  board log: {os.path.relpath(path, HERE)}  - copy it to the maXTouch laptop's "
           f"{os.path.relpath(TE.OUT, HERE)}/ for 'compare'")
 
 
 def record(a):
-    """phone only: start FIRST; runs for the whole sequence + --lead"""
-    need_adb(a)
+    """maXTouch only: start FIRST; runs for the whole sequence + --lead"""
+    chip = mxt_check()
     total = len(sequence(a)) * a.section + a.lead
     d = TE.run_dir(f"hold_{a.label}_{tag(a)}")
-    r = Recorder(a, d)
-    r.wait_first_line()
-    print(f"recording {total:g} s ({' '.join(sequence(a))}, {a.section:g} s each, + {a.lead:g} s lead). "
-          f"START NOW on the board laptop (within {a.lead:g} s):\n"
+    r = Recorder(d, chip)
+    print(f"maXTouch: recording the controller's messages (T100 touch report IDs {sorted(r.ids)}, TCHAUX 0x{chip['tchaux']:02x})")
+    print(f"recording {total:g} s ({' '.join(sequence(a))}, {a.section:g} s each, + {a.lead:g} s lead). Finger on the "
+          f"screen NOW (after this line), then START on the board laptop (within {a.lead:g} s):\n"
           f"      python touch_event_hold.py tx --levels {','.join(a.levels)} --section {a.section:g}"
           + (f" --repeat {a.repeat}" if a.repeat > 1 else "") + f" --current-ma <mA> --label {a.label}")
     try:
-        while (e := time.time() - r.t_first_line) < total:
+        while (e := time.time() - r.t_start) < total:
             print(f"\r  recording {e:6.1f} / {total:g} s   {r.poll()}  ", end="", flush=True)
             time.sleep(0.2)
     except KeyboardInterrupt:
@@ -369,16 +393,67 @@ def record(a):
 
 
 # ================================================================ analysis
-def anchors(text):
-    out = {}
-    for ln in text.splitlines()[:20]:
-        if m := re.search(r"now at (\d+) nsecs", ln):
-            out["monotonic"] = int(m[1]) / 1e9
-        elif m := re.match(r"uptime (\d+\.\d+)", ln):
-            out["boottime"] = float(m[1])
-        elif m := re.match(r"realtime (\d+\.\d+)\s*$", ln):
-            out["realtime"] = float(m[1])
-    return out
+def read_messages(d):
+    rows = []
+    with open(os.path.join(d, "messages.csv")) as f:
+        for ln in f:
+            if ln.startswith("host_t") or not ln.strip():
+                continue
+            t, h = ln.strip().split(",")
+            rows.append((float(t), h))
+    return rows
+
+
+def t100_events(rows, touch_ids, tchaux):
+    """controller messages -> (the event table of touch_event_ber: one row per touch message, DOWN / POINTER_DOWN /
+    MOVE / UP / POINTER_UP with npointers as there - or None without any touch message; [(host t, report ID)] of
+    every other message). A touch report ID is down while its messages carry DETECT (status bit 7); one whose first
+    message is not a DOWN event was already down when the recording started (-> MOVE, not a touch start)."""
+    ids, active, seen, out, other = set(touch_ids), set(), set(), [], []
+    aux, k = {}, 6
+    for bit, name in ((AUX_VECT, "orientation"), (AUX_AMPL, "pressure"), (AUX_AREA, "major")):
+        if tchaux & bit:
+            aux[name], k = k, k + 1
+    last_t, j = None, 0
+    for t, h in rows:
+        b = bytes.fromhex(h)
+        j = j + 1 if t == last_t else 0
+        last_t = t
+        te = t + 1e-6 * j                       # the messages of one poll share its time: keep their order
+        if not b:
+            continue
+        if b[0] not in ids:
+            other.append((te, b[0]))
+            continue
+        if len(b) < 6:
+            continue
+        r, det, evt = b[0], bool(b[1] & 0x80), b[1] & 0x0F
+        if det:
+            if r not in active:
+                active.add(r)
+                n = len(active)
+                act = ("DOWN" if n == 1 else "POINTER_DOWN") if (evt in EV_DOWN or r in seen) else "MOVE"
+            else:
+                n, act = len(active), "MOVE"
+        elif r in active:
+            n = len(active)
+            active.discard(r)
+            act = "UP" if n == 1 else "POINTER_UP"
+        else:
+            continue
+        seen.add(r)
+        v = {nm: float(b[i]) if i < len(b) else np.nan for nm, i in aux.items()}
+        out.append((te, act, n, r, float(b[2] | b[3] << 8), float(b[4] | b[5] << 8),
+                    v.get("pressure", np.nan), v.get("major", np.nan), v.get("orientation", np.nan)))
+    if not out:
+        return None, other
+    a = np.array(out, dtype=object)
+    nan = np.full(len(a), np.nan)
+    ev = dict(t=a[:, 0].astype(float), action=a[:, 1].astype(str), action_id=a[:, 3].astype(int), npointers=a[:, 2].astype(int),
+              id=a[:, 3].astype(int), x=a[:, 4].astype(float), y=a[:, 5].astype(float), pressure=a[:, 6].astype(float),
+              major=a[:, 7].astype(float), orientation=a[:, 8].astype(float), size=nan, minor=nan, tool_major=nan,
+              tool_minor=nan, tool=nan)
+    return ev, other
 
 
 def find_tx(meta, txlogs):
@@ -405,33 +480,25 @@ def find_tx(meta, txlogs):
 
 
 def load_recording(d, txlogs):
-    """-> dict(name, meta, ev or None, w0 (event-clock start of the window), n (grid length), clock, sections, warn)"""
+    """-> dict(name, meta, ev or None, other, w0 (host time of the window start), n (grid length), sections, warn)"""
     meta = json.load(open(os.path.join(d, "meta.json")))
-    text = open(os.path.join(d, "getevent.txt"), errors="replace").read()
-    try:
-        ev, _ = TE.parse_getevent(text)
-    except SystemExit:                          # not one touch report: no touch for the whole window
-        ev = None
-    an, dur = anchors(text), float(meta["seconds_recorded"])
-    rec = dict(name=os.path.basename(d), dir=d, meta=meta, ev=ev, warn=[])
-    if ev is None:
-        rec.update(w0=0.0, n=int(dur / DT), clock="none needed (no events)")
-    else:
-        tmin, tmax = float(ev["t"].min()), float(ev["t"].max())
-        for c in CLOCKS:
-            if c in an and an[c] - 1.0 <= tmin and tmax <= an[c] + dur + 2.0:
-                rec.update(w0=an[c], n=int(dur / DT), clock=c)
-                break
-        else:
-            rec.update(w0=tmin, n=int(max(dur, tmax - tmin + DT) / DT), clock="first event")
-            rec["warn"].append("no phone clock brackets the events: the window starts at the first event (no-touch "
-                               "time before it is lost, the sections may be shifted)")
+    chip = meta.get("chip") or {}
+    ev, other = t100_events(read_messages(d), meta.get("touch_ids") or [], int(chip.get("tchaux") or 0))
+    h0, dur = float(meta["host_t_start"]), float(meta["seconds_recorded"])
+    rec = dict(name=os.path.basename(d), dir=d, meta=meta, ev=ev, other=other, w0=h0, n=int(dur / DT), warn=[],
+               types={int(k): v for k, v in (chip.get("report_types") or {}).items()})
+    if not meta.get("touch_ids"):
+        rec["warn"].append("no T100 touch report IDs in meta.json: no message can count as a touch")
+    if meta.get("reader_error"):
+        rec["warn"].append(f"the message reader stopped during the recording ({meta['reader_error']}): nothing after that")
+    pol = meta.get("polling") or {}
+    if pol.get("gap_ms_max", 0) > 200:
+        rec["warn"].append(f"polling gaps up to {pol['gap_ms_max']:.0f} ms (p99 {pol.get('gap_ms_p99', 0):.0f} ms)")
     # sections in window seconds; everything outside the board's schedule is 'off'
     lg, src = find_tx(meta, txlogs)
     T = rec["n"] * DT
     secs = []
     if lg:
-        h0 = meta.get("host_t_first_line") or meta.get("host_t_start")
         if lg.get("dry"):
             rec["warn"].append("DRY RUN on the board: nothing was injected in any section")
         for lv, s, e in lg["schedule"]:
@@ -459,10 +526,14 @@ def load_recording(d, txlogs):
 
 def grid(rec):
     """-> dict of per-10-ms arrays: pointers (held), downs, lifts, reports (counts), major / pressure (sum, count),
-    jitter (summed path of the first pointer)"""
+    jitter (summed path of the first pointer), other (controller messages that are not touch reports)"""
     n, ev = rec["n"], rec["ev"]
     z = lambda: np.zeros(n)                     # noqa: E731
-    g = dict(pointers=z(), downs=z(), lifts=z(), reports=z(), major_s=z(), major_c=z(), pressure_s=z(), pressure_c=z(), jitter=z())
+    g = dict(pointers=z(), downs=z(), lifts=z(), reports=z(), major_s=z(), major_c=z(), pressure_s=z(), pressure_c=z(),
+             jitter=z(), other=z())
+    if rec.get("other"):
+        ko = np.floor((np.array([t for t, _ in rec["other"]]) - rec["w0"]) / DT).astype(int)
+        g["other"] = np.bincount(ko[(ko >= 0) & (ko < n)], minlength=n).astype(float)
     if ev is None:
         return g
     k_all = np.floor((ev["t"] - rec["w0"]) / DT).astype(int)
@@ -514,7 +585,8 @@ def summarize(g, a, b):
                 downs=60 * float(g["downs"][sl].sum()) / secs, lifts=60 * float(g["lifts"][sl].sum()) / secs,
                 reports=float(g["reports"][sl].sum()) / t_touch if t_touch else np.nan,
                 major=mean("major"), pressure=mean("pressure"),
-                jitter=float(g["jitter"][sl].sum()) / t_touch if t_touch else np.nan)
+                jitter=float(g["jitter"][sl].sum()) / t_touch if t_touch else np.nan,
+                other=60 * float(g["other"][sl].sum()) / secs)
 
 
 def mwu(x, y):
@@ -556,7 +628,7 @@ def analyse(recs, block, guard):
 
     print(f"\n== sections ({guard:g} s left out on both sides of every switch)")
     print(f"  {'recording':40s} {'#':>2s} {'level':5s} {'s':>11s} {'touching':>9s} {'starts':>7s} {'lifts':>6s} {'2+ ptr':>7s} "
-          f"{'rep/s':>6s} {'major':>7s} {'press.':>7s} {'jitter':>7s}")
+          f"{'msg/s':>6s} {'area':>7s} {'ampl.':>7s} {'jitter':>7s} {'other/min':>9s}")
     for r in recs:
         for q in (q for q in rows if q["recording"] == r["name"]):
             w = q["whole"]
@@ -566,15 +638,24 @@ def analyse(recs, block, guard):
                 continue
             print(f"  {r['name'][-40:]:40s} {q['section']:2d} {q['level']:5s} {span:>11s} {w['touching']:8.1f}% {q['touch_starts']:7d} "
                   f"{q['lifts']:6d} {w['multi']:6.1f}% {fmt(w['reports']):>6s} {fmt(w['major']):>7s} {fmt(w['pressure']):>7s} "
-                  f"{fmt(w['jitter']):>7s}")
-        info = [f"phone clock: {r['clock']}", f"sections from: {r['tx_source'] or '-'}"] + (["note: " + r["meta"]["note"]] if r["meta"].get("note") else [])
+                  f"{fmt(w['jitter']):>7s} {fmt(w['other']):>9s}")
+        cnt = {}
+        for _, rid in r["other"]:
+            ty = r["types"].get(rid)
+            cnt[ty] = cnt.get(ty, 0) + 1
+        r["other_by_object"] = {OBJ_NAMES.get(ty, f"T{ty}" if ty is not None else "unknown report ID"): c
+                                for ty, c in sorted(cnt.items(), key=lambda kv: -kv[1])}
+        info = [f"sections from: {r['tx_source'] or '-'}",
+                "other controller messages: " + (", ".join(f"{k} x{c}" for k, c in r["other_by_object"].items()) or "none")]
+        if r["meta"].get("note"):
+            info.append("note: " + r["meta"]["note"])
         print("    " + "; ".join(info))
         for wmsg in r["warn"]:
             print(f"    ! {wmsg}")
 
     res = dict(block_s=block, guard_s=guard, sections=rows, comparisons={},
-               recordings=[dict(name=r["name"], clock=r["clock"], tx_source=r["tx_source"], warn=r["warn"],
-                                note=r["meta"].get("note"), seconds=r["n"] * DT) for r in recs])
+               recordings=[dict(name=r["name"], tx_source=r["tx_source"], warn=r["warn"], note=r["meta"].get("note"),
+                                seconds=r["n"] * DT, other_by_object=r["other_by_object"]) for r in recs])
     by = {}
     for r in recs:
         for lv, b in r["blocks"]:
@@ -620,7 +701,7 @@ def figure(path, recs, block):
     import matplotlib.pyplot as plt
     from matplotlib.patches import Patch
     levels = sorted({lv for r in recs for lv, _ in r["blocks"] if lv != "?"}, key=lv_key)
-    nr, ncol = len(recs), 4
+    nr, ncol = len(recs), 5
     nm = int(np.ceil(len(METRICS) / ncol))
     H = 1.0 * nr + 2.1 * nm + 1.4
     fig = plt.figure(figsize=(12, H), facecolor=SURF)
@@ -683,7 +764,7 @@ def figure(path, recs, block):
 
 def compare(a):
     dirs = sorted({d for p in a.what for d in glob.glob(p) if os.path.isdir(d) and os.path.exists(os.path.join(d, "meta.json"))
-                   and os.path.exists(os.path.join(d, "getevent.txt"))})
+                   and os.path.exists(os.path.join(d, "messages.csv"))})
     if not dirs:
         raise SystemExit("no hold recording among these (give data_touchevents/hold_<label>_* - quote the pattern)")
     txlogs = sorted(set(glob.glob(os.path.join(TE.OUT, "hold_tx_*.json"))
@@ -701,38 +782,44 @@ def compare(a):
 
 
 # ================================================================ synth: made-up recordings (no hardware)
-def synth_getevent(rng, seconds, effect_at, clock0, rate=120.0, rest=True):
-    """getevent -lt text of a finger resting (rest=True) or absent, with the phone's clock lines first.
-    effect_at(s) True = the made-up carrier effect at s seconds into the window: the touch drops ~40 times a minute
-    for 0.2-1 s and the touch major grows 10 %"""
-    out = [f"now at {int(clock0 * 1e9)} nsecs", f"uptime {clock0 + 812.5:.2f} 1234.00", "realtime 1796000000.123456789",
-           "add device 1: /dev/input/event3", '  name:     "made-up touchscreen"']
-    if not rest:
-        return "\n".join(out) + "\n"
+SYN_IDS = list(range(20, 30))                   # made-up T100 touch report IDs (T100 screen status / reserved = 18, 19)
+SYN_TYPES = {6: 6, 18: 100, 19: 100, 33: 72} | {i: 100 for i in SYN_IDS}
+SYN_TCHAUX = AUX_AMPL | AUX_AREA
 
-    def ln(t, typ, code, val):
-        out.append(f"[{t:15.6f}] /dev/input/event3: {typ:<12s} {code:<20s} {val & 0xffffffff:08x}")
-    t, tid, down, up_until = clock0 + 0.3, 100, False, 0.0
-    while t < clock0 + seconds - 0.2:
-        eff = effect_at(t - clock0)
-        gone = t < up_until or (eff and rng.random() < 40 / 60 / rate)
-        if gone and t >= up_until:
-            up_until = t + rng.uniform(0.2, 1.0)
-        if gone and down:
-            ln(t, "EV_ABS", "ABS_MT_TRACKING_ID", 0xFFFFFFFF); ln(t, "EV_SYN", "SYN_REPORT", 0); down = False
-        elif not gone:
-            if not down:
-                tid += 1
-                ln(t, "EV_ABS", "ABS_MT_TRACKING_ID", tid); down = True
-            ln(t, "EV_ABS", "ABS_MT_POSITION_X", int(500 + rng.normal(0, 1.0)))
-            ln(t, "EV_ABS", "ABS_MT_POSITION_Y", int(900 + rng.normal(0, 1.0)))
-            ln(t, "EV_ABS", "ABS_MT_TOUCH_MAJOR", int(round(40 * (1.1 if eff else 1.0) + rng.normal(0, 2))))
-            ln(t, "EV_ABS", "ABS_MT_PRESSURE", int(60 + rng.normal(0, 3)))
-            ln(t, "EV_SYN", "SYN_REPORT", 0)
+
+def synth_messages(rng, h0, seconds, effect_at, rate=100.0, rest=True):
+    """made-up controller messages [(host t, hex)]: a finger put down 0.3 s in (rest=True) and resting, T100 touch
+    messages at `rate` (x, y, amplitude, area), a T6 status now and then. effect_at(s) True = the made-up carrier
+    effect s seconds into the recording: the touch drops ~40 times a minute for 0.2-1 s, the area grows 10 % and
+    T72 (noise suppression) reports about once a second"""
+    out = []
+
+    def msg(t, *b):
+        out.append((round(t, 6), bytes(b).hex()))
+    t, down, up_until, first = h0 + 0.3, False, 0.0, True
+    while t < h0 + seconds - 0.2:
+        eff = effect_at(t - h0)
+        if rng.random() < 0.05 / rate:
+            msg(t, 6, 0x00)
+        if eff and rng.random() < 1.0 / rate:
+            msg(t, 33, 0x01, rng.integers(0, 255))
+        if rest:
+            gone = t < up_until or (eff and rng.random() < 40 / 60 / rate)
+            if gone and t >= up_until:
+                up_until = t + rng.uniform(0.2, 1.0)
+            x, y = int(500 + rng.normal(0, 1.0)), int(900 + rng.normal(0, 1.0))
+            amp, area = int(60 + rng.normal(0, 3)), int(round(40 * (1.1 if eff else 1.0) + rng.normal(0, 2)))
+            if gone and down:
+                msg(t, SYN_IDS[0], 0x05, x & 255, x >> 8, y & 255, y >> 8, amp, area)
+                down = False
+            elif not gone:
+                st = 0x80 | (0x04 if not down else 0x01)
+                msg(t, SYN_IDS[0], st, x & 255, x >> 8, y & 255, y >> 8, amp, area)
+                down = True
         t += 1 / rate
     if down:
-        ln(t, "EV_ABS", "ABS_MT_TRACKING_ID", 0xFFFFFFFF); ln(t, "EV_SYN", "SYN_REPORT", 0)
-    return "\n".join(out) + "\n"
+        msg(t, SYN_IDS[0], 0x05, 0xF4, 0x01, 0x84, 0x03, 60, 40)
+    return out
 
 
 def synth(a):
@@ -741,7 +828,7 @@ def synth(a):
     root = tempfile.mkdtemp(prefix="hold_synth_")
     H0 = 1796000000.0                           # made-up host wall clock
 
-    def make(name, levels, section, effect_lv, lead=0.0, rest=True, txfile=False, clock0=5000.0, wall_skew=0.0):
+    def make(name, levels, section, effect_lv, lead=0.0, rest=True, txfile=False, wall_skew=0.0):
         """one made-up recording; the board's sequence starts `lead` s into it. effect_lv = the levels with an effect.
         txfile: the board log as a separate hold_tx file (two-laptop mode), its wall clock off by wall_skew s"""
         d = os.path.join(root, name)
@@ -752,13 +839,19 @@ def synth(a):
         def eff(s):
             j = int((s - lead) // section)
             return s >= lead and j < len(levels) and levels[j] in effect_lv
-        open(os.path.join(d, "getevent.txt"), "w").write(synth_getevent(rng, secs, eff, clock0, rest=rest))
+        with open(os.path.join(d, "messages.csv"), "w") as f:
+            f.write("host_t,hex\n")
+            for t, h in synth_messages(rng, H0, secs, eff, rest=rest):
+                f.write(f"{t:.6f},{h}\n")
         lg = dict(kind="hold_tx", levels=levels, section_s=section, repeat=1, dry=False, schedule=sched)
         meta = dict(kind="hold", mode="record" if txfile else "run", levels=levels, section_s=section, label="synth",
-                    seconds_recorded=secs, host_t_first_line=H0, host_t_start=H0 - 0.3, note="MADE-UP")
+                    seconds_recorded=secs, host_t_start=H0, touch_ids=SYN_IDS, note="MADE-UP",
+                    chip=dict(tchaux=SYN_TCHAUX, report_types={str(k): v for k, v in SYN_TYPES.items()}),
+                    polling=dict(gap_ms_max=3.0))
         if txfile:
             for x in lg["schedule"]:
-                x[1] += wall_skew; x[2] += wall_skew
+                x[1] += wall_skew
+                x[2] += wall_skew
             json.dump(lg, open(os.path.join(root, f"hold_tx_{name}.json"), "w"))
         else:
             meta["tx"] = lg
@@ -770,15 +863,17 @@ def synth(a):
         res = compare(types.SimpleNamespace(what=dirs, block=a.block, guard=a.guard, tx=None,
                                             out=os.path.join(root, "cmp_" + os.path.basename(dirs[0]))))
         got = {k: any(v[q]["p"] < 0.001 for q in ("touching", "downs", "lifts")) for k, v in res["comparisons"].items()}
-        clocks = all(r["clock"] in ("monotonic", "none needed (no events)") for r in res["recordings"])
-        good = got == want and clocks
-        print(f"  -> {'as expected' if good else 'NOT AS EXPECTED'} (touch differs: {got}, wanted {want}; clocks placed: {clocks})")
+        good = got == want
+        print(f"  -> {'as expected' if good else 'NOT AS EXPECTED'} (touch differs: {got}, wanted {want})")
         return good, res
 
     ok = True
-    g, _ = check("1 min, 1A then 4A, an effect at 1A", [make("hold_synth_1A-4A_eff", ["1A", "4A"], 30.0, {"1A"})],
-                 {"1A_vs_4A": True})
-    ok &= g
+    g, res = check("1 min, 1A then 4A, an effect at 1A", [make("hold_synth_1A-4A_eff", ["1A", "4A"], 30.0, {"1A"})],
+                   {"1A_vs_4A": True})
+    c = res["comparisons"]["1A_vs_4A"]
+    g2 = c["other"]["p"] < 0.01 and c["other"]["diff"] > 0 and c["major"]["diff"] > 0
+    print(f"  other controller msgs and area higher at 1A: {'as expected' if g2 else 'NOT AS EXPECTED'}")
+    ok &= g and g2
     g, _ = check("1 min, 1A then 4A, no effect", [make("hold_synth_1A-4A_none", ["1A", "4A"], 30.0, set())],
                  {"1A_vs_4A": False})
     ok &= g
@@ -790,29 +885,36 @@ def synth(a):
                  [make("hold_synth_split", ["1A", "4A"], 30.0, {"1A"}, lead=20.0, txfile=True, wall_skew=0.3)],
                  {"1A_vs_4A": True, "off_vs_4A": False})
     ok &= g
-    g, res = check("two long separate recordings: finger resting at 1A, no event at all at 4A",
+    g, res = check("two long separate recordings: finger resting at 1A, no message at all at 4A",
                    [make("hold_synth_1A_rest", ["1A"], 120.0, set()), make("hold_synth_4A_empty", ["4A"], 120.0, set(), rest=False)],
                    {"1A_vs_4A": True})
     w = {q["level"]: q["whole"]["touching"] for q in res["sections"] if q["whole"] and q["level"] != "off"}
     g2 = w.get("4A") == 0.0 and w.get("1A", 0) > 99.0
     print(f"  touching 1A {w.get('1A', float('nan')):.1f} %, 4A {w.get('4A', float('nan')):.1f} % -> {'as expected' if g2 else 'NOT AS EXPECTED'}")
     ok &= g and g2
+    # a finger already resting when the recording starts: its first message is a MOVE, not a DOWN
+    rows = [(H0 + 0.5, bytes([SYN_IDS[0], 0x81, 1, 0, 1, 0, 60, 40]).hex()), (H0 + 2.0, bytes([SYN_IDS[0], 0x05, 1, 0, 1, 0, 60, 40]).hex())]
+    ev, _ = t100_events(rows, SYN_IDS, SYN_TCHAUX)
+    gg = grid(dict(ev=ev, other=[], w0=H0, n=300))
+    good = bool(gg["pointers"][0] == 1 and gg["pointers"][250] == 0 and gg["downs"].sum() == 0 and gg["lifts"].sum() == 1)
+    print(f"\nfinger already down at the start: touching from 0 s, no touch start, one lift -> {'as expected' if good else 'NOT AS EXPECTED'}")
+    ok &= good
     # the board side without a board: the schedule and its keep-alives against a stand-in device
     calls = []
 
     class Fake:
         def level(self, k): calls.append(("amp", k)); return f"# amp {k}"
-        def tone(self, hz): calls.append(("cw", hz)); return f"# cw {hz} Hz square n=132 level={calls[-2][1]}"
+        def tone(self, hz): calls.append(("cw", hz)); return f"# cw {hz} Hz square n=100 level={calls[-2][1]}"
         def send(self, s): calls.append((s,))
         def off(self): calls.append(("off",)); return "# off"
-    ns = types.SimpleNamespace(levels=["1A", "2A", "3A", "4A"], repeat=1, section=0.3, carrier=121500.0)
+    ns = types.SimpleNamespace(levels=["1A", "2A", "3A", "4A"], repeat=1, section=0.3, carrier=CARRIER)
     sched = []
     t0 = time.time()
     run_sequence(Fake(), ns, sched, lambda *_: None)
     lens = [e - s for _, s, e in sched]
-    good = [c for c in calls if c[0] in ("amp", "cw", "off")] == [("amp", 0), ("cw", 121500), ("amp", 1), ("amp", 2), ("amp", 3), ("off",)] \
+    good = [c for c in calls if c[0] in ("amp", "cw", "off")] == [("amp", 0), ("cw", int(CARRIER)), ("amp", 1), ("amp", 2), ("amp", 3), ("off",)] \
         and [x[0] for x in sched] == ns.levels and all(abs(x - 0.3) < 0.05 for x in lens) and time.time() - t0 < 1.5
-    print(f"\nboard sequence against a stand-in board: {[c for c in calls if c[0] != 'ka']}, sections "
+    print(f"board sequence against a stand-in board: {[c for c in calls if c[0] != 'ka']}, sections "
           f"{', '.join(f'{x:.2f}' for x in lens)} s -> {'as expected' if good else 'NOT AS EXPECTED'}")
     ok &= good
     print(f"\nmade-up recordings and figures: {root}")
@@ -829,7 +931,7 @@ def main():
     ap.add_argument("--repeat", type=int, default=1, help="run / tx / record: the sequence this many times (default 1)")
     ap.add_argument("--label", default="test")
     ap.add_argument("--note", default="", help="how the finger was (resting / hovering), electrode sites, ... - kept in meta.json")
-    ap.add_argument("--carrier", type=float, default=CARRIER, help="run / tx: carrier [Hz] (default 121500; nearest 16 MHz / N)")
+    ap.add_argument("--carrier", type=float, default=CARRIER, help="run / tx: carrier [Hz] (default 159585, the maXTouch carrier of the BER tools; nearest 16 MHz / N)")
     ap.add_argument("--current-ma", type=float, help="run / tx: current of the max level (IEC 60601-1 check), e.g. 2.5")
     ap.add_argument("--dry", action="store_true", help="run / tx: the firmware's dry mode - everything as usual, nothing injected")
     ap.add_argument("--delay", type=float, default=5.0, help="run / tx: countdown before the first level [s]")
@@ -838,7 +940,6 @@ def main():
     ap.add_argument("--guard", type=float, default=1.0, help="compare: left out on both sides of every switch [s] (default 1)")
     ap.add_argument("--tx", nargs="*", help="compare: board logs (hold_tx_*.json) not in data_touchevents/")
     ap.add_argument("--out", help="compare: output folder (default data_touchevents/hold_compare_<time>)")
-    ap.add_argument("--serial", help="adb serial, if more than one device is connected")
     ap.add_argument("--port", help="serial port of the board (default: found by itself)")
     a = ap.parse_args()
     a.levels = [s.strip().upper() for s in a.levels.split(",") if s.strip()]
