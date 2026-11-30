@@ -1,0 +1,29 @@
+{
+ "kind": "hold_tx",
+ "label": "direct",
+ "levels": [
+  "1A",
+  "4A"
+ ],
+ "section_s": 30.0,
+ "repeat": 1,
+ "dry": false,
+ "carrier_asked_hz": 159585.0,
+ "current_ma": 2.5,
+ "firmware": "MspTRX msp1 - galvanic transmitter (MSP-EXP430FR5994, carrier P1.3 = 16 MHz / N, RX P3.0 = A12, ADG729 level switch SDA P7.0 / SCL P7.1: found at 0x44) smclk=16033584 Hz measured, crystal ok, watchdog 1 s, cw hold 60 s, last boot user",
+ "cw": "# cw 160334.6 Hz square n=100 level=0",
+ "schedule": [
+  [
+   "1A",
+   1796076839.7826853,
+   1796076869.8080616
+  ],
+  [
+   "4A",
+   1796076869.8080616,
+   1796076899.8335636
+  ]
+ ],
+ "note": "",
+ "stopped_early": false
+}
