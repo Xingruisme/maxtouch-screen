@@ -33,6 +33,14 @@ BYTE = {0: 0x01, 1: 0x02, 2: 0x04, 3: 0x08}
 fails = []
 
 
+def tx_state(link):
+    tx = MTX.MspTX(link)
+    try:
+        return tx.status()
+    finally:
+        tx.dev.close()
+
+
 def check(ok, what):
     print(("  ok   " if ok else "  FAIL ") + what)
     if not ok:
@@ -190,15 +198,23 @@ def main():
         try:
             tx.dev.close()
             M.levels(argparse.Namespace(port=sim.link, wave="square", carrier=A.CARRIER, fsk_zero=M.FSK_ZERO, schemes=list(M.MODS),
-                                        current_ma=2.5, label="simtest", condition="simulation"))
+                                        current_ma=None, label="simtest", condition="simulation", scope_vpp="1.8,1.2,0.64,0"))
         finally:
             B.DATADIR = keep
         import glob
         import json
         L = json.load(open(glob.glob(os.path.join(tmp, "asklevels_simtest_*.json"))[0]))
-        check(abs(L["ladder4_db"][1] + 3.2) < 0.3 and abs(L["ladder4_db"][2] + 8.0) < 0.3 and not L["warnings"] and M.FW_TAG in L["firmware"],
-              f"levels: ladder {L['ladder4_db']} (simulated 0 / -3.2 / -8.0 dB), Ze estimate {L['estimate']['ze_ohm']:.0f} Ohm "
-              f"(simulated swing = 500 Ohm), currents {[round(i, 2) for i in L['estimate']['current_mapp']]} mApp")
+        e = L["estimate"]
+        check(abs(L["ladder4_db"][1] + 3.5) < 0.3 and abs(L["ladder4_db"][2] + 9.5) < 0.3 and not L["warnings"]
+              and M.FW_TAG in L["firmware"] and L["hardware_rev"] == M.HW_REV and L["levels_id"] == M.levels_id(L)
+              and M.check_levels(L) is None and e["load"] is None and abs(e["short_circuit_mapp"][0] - 3.3) < 0.01,
+              f"levels: ladder {L['ladder4_db']} (simulated ladder, open circuit: 0 / -3.5 / -9.5 dB), {L['hardware_rev']}, "
+              f"levels id {L['levels_id']}, bound {e['short_circuit_mapp']} mApp, no load estimate (high-impedance load)")
+        L0 = dict(L, hardware_rev=None)
+        check("another circuit" in (M.check_levels(L0) or "") and "changed" in (M.check_levels(dict(L, db=[0, -1, -2, -40])) or ""),
+              "a levels file without the ladder's hardware_rev, or edited after the measurement, is refused")
+        st = tx_state(sim.link)
+        check(st["adg"] == "0x00" and st["n"] == "0", f"after 'levels': receive state (adg={st['adg']}, n={st['n']})")
         # ---- cw hold: carrier off by itself when the host is silent
         tx = MTX.MspTX(sim.link)
         tx.ask("fs hold 2", r"^# fs ")

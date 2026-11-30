@@ -41,8 +41,18 @@ TI_VIDS = (0x2047, 0x0451)                      # LaunchPad eZ-FET
 BAUD = 115200
 SMCLK_NOM = 16_000_000
 N_MIN, N_MAX = 8, 16383                         # MspTRX.ino
-R_LEVEL = (820.0, 1400.0, 2800.0)               # R1 / R2 / R3 of the wiring page [Ohm]
 V_DRIVE = 3.3                                   # P1.3 square wave [Vpp]
+# Transmit network since 2026-11-30 ("ASK Transceiver Wiring", rev. voltage ladder): P1.3 -> Ra -> N1 -> 330 -> N2 ->
+# 330 -> N3 -> 330 -> VREF; 1A = N1, 2A = N2 through 56 Ohm, 3A = N3 through 220 Ohm, 4A = VREF. The level is a
+# VOLTAGE set ahead of the switch, so it exists with nothing connected. (Until 2026-11-28 the levels were three series
+# resistors 820 / 1.4 k / 2.8 k, which only differ into a low-impedance load; levels files of that circuit carry no
+# hardware_rev and are not accepted any more.)
+HW_REV = "ladder-20261130"
+HW_NOTE = ("MSP-EXP430FR5994 + ADG729, voltage ladder ahead of the switch: P1.3 -> Ra 1 k -> 3 x 330 Ohm -> VREF, "
+           "56 Ohm in 2A, 220 Ohm in 3A, DA -> 10 uF -> E+ (wiring page rev. voltage ladder, 2026-11-30)")
+R_A = 1000.0
+R_LADDER = (330.0, 330.0, 330.0)                # N1 -> N2 -> N3 -> VREF [Ohm]
+R_EQ = (0.0, 56.0, 220.0)                       # in the 1A / 2A / 3A lines: the same output impedance at every level
 BANNER = r"^MspTRX"
 
 
@@ -60,6 +70,17 @@ def carrier(hz, smclk=SMCLK_NOM):
     """-> (N, frequency really sent [Hz]) for a requested frequency; (0, 0.0) = out of range"""
     n = n_of_hz(hz, smclk)
     return (n, smclk / n) if n else (0, 0.0)
+
+
+def ladder_source(v_drive=V_DRIVE):
+    """design values of the three non-zero levels (index 0 = max): [(open-circuit level [Vpp], output impedance [Ohm])]
+    = the divider's Thevenin source seen from DA. 3.3 Vpp: 1.642 / 1.094 / 0.547 Vpp behind 498 / 497 / 495 Ohm."""
+    tot = R_A + sum(R_LADDER)
+    out = []
+    for k in range(3):
+        dn = sum(R_LADDER[k:])                  # from this node down to VREF
+        out.append((v_drive * dn / tot, dn * (tot - dn) / tot + R_EQ[k]))
+    return out
 
 
 def candidates():
@@ -220,8 +241,8 @@ def open_configured(a):
 
 
 def selftest(tx, hz):
-    """A12 with the carrier off, on (max level), off. With the electrodes in the medium the carrier at E+ is
-    3.3 Vpp x Ze / (820 Ohm + Ze); with them dry it is the full 3.3 Vpp (the pin clips - keep that short)."""
+    """A12 with the carrier off, on (max level), off. Ladder circuit: the max level is about 1.64 Vpp behind 0.5 kOhm,
+    with or without the electrodes in the medium (inside the pin's 0-3.3 V range)."""
     n, f = tx.carrier(hz)
     if not n:
         raise SystemExit(f"{hz:g} Hz is outside 16 MHz / N")
@@ -242,7 +263,7 @@ def selftest(tx, hz):
     if on["amp"] > 20 and on["swing"] > 4 * max(off, 4):
         print(f"carrier present at {f:.1f} Hz (16 MHz / {n})")
     else:
-        print(f"no clear carrier at A12 - check P1.3 -> R1 -> ADG729 1A, DA -> 10 uF -> E+, and the 100 nF to P3.0")
+        print(f"no clear carrier at A12 - check P1.3 -> Ra -> ladder top -> ADG729 1A, DA -> 10 uF -> E+, and the 100 nF to P3.0")
 
 
 def main():

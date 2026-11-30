@@ -78,8 +78,11 @@ static uint8_t i2c_lines(void) { return 3; }
 static void i2c_init(void) {}
 static int16_t i2c_read(uint8_t addr) { return (sim_adg && addr == 0x44) ? sim_byte : -1; }
 static uint32_t hw_measure_smclk(void) { return (uint32_t)(sim_smclk + 0.5); }
+static double sim_half[3] = {1019, 679, 340};
 static void hw_cap(uint16_t *buf, uint16_t n) {  // a square carrier at the ADC node, swing by the switch byte
-  double half = sim_byte == 0x01 ? 775 : sim_byte == 0x02 ? 538 : sim_byte == 0x04 ? 310 : 0;
+  // ladder circuit (2026-11-30), open circuit: 1.642 / 1.094 / 0.547 Vpp = half swings of 1019 / 679 / 340 counts;
+  // --half a,b,c sets other ones (e.g. 2047,2047,2047 = the earlier series resistors with nothing connected)
+  double half = sim_byte == 0x01 ? sim_half[0] : sim_byte == 0x02 ? sim_half[1] : sim_byte == 0x04 ? sim_half[2] : 0;
   if (sim_n && dry_flag()) {                     // rehearsal: the timer only stamps the samples (msp_touch_rx.py raw):
     static uint32_t tk = 0;                      // samples 8 us + 0..31 x 0.31 us apart, a 70.6 kHz burst train + noise
     for (uint16_t k = 0; k < n; k++) {
@@ -158,6 +161,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--log") && i + 1 < argc) logp = argv[++i];
     else if (!strcmp(argv[i], "--smclk") && i + 1 < argc) sim_smclk = atof(argv[++i]);
     else if (!strcmp(argv[i], "--no-adg")) sim_adg = 0;
+    else if (!strcmp(argv[i], "--half") && i + 1 < argc) sscanf(argv[++i], "%lf,%lf,%lf", &sim_half[0], &sim_half[1], &sim_half[2]);
     else if (!strcmp(argv[i], "--td-samples") && i + 1 < argc) { td_file = fopen(argv[++i], "rb"); if (!td_file) { perror("--td-samples"); return 1; } }
     else if (!strcmp(argv[i], "--td-touch") && i + 1 < argc) { sscanf(argv[++i], "%lf:%lf", &td_touch_a, &td_touch_b); }
   }
