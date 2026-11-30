@@ -2,6 +2,21 @@
 """
 Touch events under HELD levels: does injecting current change the phone's touch / no-touch reports at all? (2026-11-30)
 
+
+
+
+python touch_event_hold.py tx --levels 1A,4A        --section 30  --current-ma 2.5 --label direct   # 1 min: injection, then nothing
+python touch_event_hold.py record --levels 1A,4A --section 30 --label direct
+
+python touch_event_hold.py run --levels 1A,2A,3A,4A  --section 30  --current-ma 2.5 --label direct   # 2 min: four levels
+python touch_event_hold.py run --levels 1A           --section 300 --current-ma 2.5 --label direct   # the two long
+python touch_event_hold.py run --levels 4A           --section 300 --current-ma 2.5 --label direct   #   separate ones
+python touch_event_hold.py compare 'data_touchevents/hold_direct_*'
+
+
+
+
+
 The plainest test before any pattern or frame: hold the ADG729 on one level for a while, then on another, and record
 the phone's ordinary touch reports throughout - 1A = the max level (current injected), 4A = the switch on VREF
 (nothing injected). The carrier keeps running on P1.3 in every section, only the switch moves, so the sections differ
