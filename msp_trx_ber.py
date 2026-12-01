@@ -23,8 +23,8 @@ running) leaves about -27 dB of the on level on the panel and trx-nopre-1 expect
   4-ASK  2 states per symbol: MAX | MID | MIN | OFF, Gray-mapped (1,1) (1,0) (0,0) (0,1)
   FSK    state 1 = --carrier, state 0 = --fsk-zero, both at MAX (the same switch byte 0x01: the same amplitude at E+)
 OOK / 2-ASK / FSK baud = bit rate, 4-ASK baud = bit rate / 2.
-DEFAULTS SINCE 2026-11-30 (evening): 4-ASK only, at 30 / 60 / 90 / 120 bit/s = 15 / 30 / 45 / 60 symbols/s
-(--schemes ask4 --bitrates 30,60,90,120). Before that the default was all four schemes at 20-60 bit/s; every scheme
+DEFAULTS SINCE 2026-11-30 (evening): 4-ASK only, at 30 / 60 / 90 bit/s = 15 / 30 / 45 symbols/s
+(--schemes ask4 --bitrates 30,60,90; 120 bit/s was in the default for a few hours and lost 7 of 50 packets). Before that the default was all four schemes at 20-60 bit/s; every scheme
 is still available with --schemes, and recordings of any scheme are analysed as before.
 
 What is different on this board
@@ -60,7 +60,7 @@ What is different on this board
    python msp_trx_ber.py import-levels <text>             (maXTouch laptop) store that levels file here
    python msp_trx_ber.py send   [--schemes ook,ask2,ask4,fsk] [--bitrates 40] [--bits 512]
                                                           transmit only (PRBS9, the firmware's own commands)
-   python msp_trx_ber.py plan   [--bitrates 30,60,90,120] [--rounds 50] [--schemes ask4]
+   python msp_trx_ber.py plan   [--bitrates 30,60,90] [--rounds 50] [--schemes ask4]
    python msp_trx_ber.py run    --label agar_msp --condition agar                   (one laptop; the user runs it)
    python msp_trx_ber.py rx / tx  ...                     the two-laptop set-up of ask_trx_ber.py, same rules;
                                                           both screens must show the same plan id (and levels id)
@@ -674,8 +674,8 @@ def main():
     ap.add_argument("cmd", choices=("levels", "import-levels", "send", "plan", "run", "tx", "rx", "analyse", "synth"))
     ap.add_argument("what", nargs="*", help="analyse: run folders (globs ok); import-levels: the line 'levels' printed")
     ap.add_argument("--label", default="msp")
-    ap.add_argument("--bitrates", default="30,60,90,120",
-                    help="bit rates [bit/s] (default 30,60,90,120); 4-ASK symbol rate = rate / 2 (15 / 30 / 45 / 60 symbols/s)")
+    ap.add_argument("--bitrates", default="30,60,90",
+                    help="bit rates [bit/s] (default 30,60,90); 4-ASK symbol rate = rate / 2 (15 / 30 / 45 symbols/s)")
     ap.add_argument("--schemes", default="ask4",
                     help="on-air schemes to send, of " + ",".join(MODS) + " (default ask4 only, since 2026-11-30; "
                          "the others are still there: --schemes ook,ask2,ask4,fsk)")
