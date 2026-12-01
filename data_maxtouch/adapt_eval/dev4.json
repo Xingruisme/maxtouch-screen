@@ -1,0 +1,502 @@
+[
+ {
+  "part": "frozen",
+  "kw": {},
+  "body": {
+   "frames": 250,
+   "per": 40,
+   "crc": 210,
+   "false": 0,
+   "pre": 1856,
+   "code": 24000,
+   "info_err": 919,
+   "info": 12000,
+   "sym_err": 1974,
+   "sym": 21600,
+   "dprime": [
+    4.153285810183568
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 0,
+   "crc": 200,
+   "false": 0,
+   "pre": 52,
+   "code": 19200,
+   "info_err": 0,
+   "info": 9600,
+   "sym_err": 50,
+   "sym": 14400,
+   "dprime": [
+    2.936602688404971,
+    4.248269223893004,
+    7.150817360078526
+   ]
+  }
+ },
+ {
+  "part": "node+gain",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "fixed"
+  },
+  "body": {
+   "frames": 250,
+   "per": 4,
+   "crc": 246,
+   "false": 0,
+   "pre": 99,
+   "code": 24000,
+   "info_err": 24,
+   "info": 12000,
+   "sym_err": 99,
+   "sym": 21600,
+   "dprime": [
+    5.204222273691598
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 0,
+   "crc": 200,
+   "false": 0,
+   "pre": 64,
+   "code": 19200,
+   "info_err": 0,
+   "info": 9600,
+   "sym_err": 64,
+   "sym": 14400,
+   "dprime": [
+    2.855121330648135,
+    4.377016865455892,
+    8.169268658059918
+   ]
+  }
+ },
+ {
+  "part": "node+gain",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "smooth",
+   "hyst": 3.0
+  },
+  "body": {
+   "frames": 250,
+   "per": 15,
+   "crc": 235,
+   "false": 0,
+   "pre": 431,
+   "code": 24000,
+   "info_err": 199,
+   "info": 12000,
+   "sym_err": 516,
+   "sym": 21600,
+   "dprime": [
+    0.1778708745679582
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 0,
+   "crc": 200,
+   "false": 0,
+   "pre": 62,
+   "code": 19200,
+   "info_err": 0,
+   "info": 9600,
+   "sym_err": 62,
+   "sym": 14400,
+   "dprime": [
+    2.858909592546392,
+    4.367877304520499,
+    8.174790074935913
+   ]
+  }
+ },
+ {
+  "part": "node+gain",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "smooth",
+   "hyst": 6.0
+  },
+  "body": {
+   "frames": 250,
+   "per": 20,
+   "crc": 230,
+   "false": 0,
+   "pre": 534,
+   "code": 24000,
+   "info_err": 240,
+   "info": 12000,
+   "sym_err": 619,
+   "sym": 21600,
+   "dprime": [
+    0.17780270707414356
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 0,
+   "crc": 200,
+   "false": 0,
+   "pre": 66,
+   "code": 19200,
+   "info_err": 0,
+   "info": 9600,
+   "sym_err": 66,
+   "sym": 14400,
+   "dprime": [
+    2.856036275872622,
+    4.3802864455996815,
+    8.221295890697546
+   ]
+  }
+ },
+ {
+  "part": "+gated baseline",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "fixed",
+   "baseline": "rollmed",
+   "win": 2.0,
+   "gate": 0.03
+  },
+  "body": {
+   "frames": 250,
+   "per": 59,
+   "crc": 191,
+   "false": 0,
+   "pre": 1802,
+   "code": 24000,
+   "info_err": 900,
+   "info": 12000,
+   "sym_err": 1802,
+   "sym": 21600,
+   "dprime": [
+    5.395947361205517
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 30,
+   "crc": 170,
+   "false": 0,
+   "pre": 905,
+   "code": 19200,
+   "info_err": 363,
+   "info": 9600,
+   "sym_err": 900,
+   "sym": 14400,
+   "dprime": [
+    1.4139393832706895,
+    2.3193649891335815,
+    4.7508491235478925
+   ]
+  }
+ },
+ {
+  "part": "+gated baseline",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "fixed",
+   "baseline": "rollmed",
+   "win": 2.0,
+   "gate": 0.1
+  },
+  "body": {
+   "frames": 250,
+   "per": 74,
+   "crc": 176,
+   "false": 0,
+   "pre": 2418,
+   "code": 24000,
+   "info_err": 1195,
+   "info": 12000,
+   "sym_err": 2418,
+   "sym": 21600,
+   "dprime": [
+    5.3390903029110826
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 43,
+   "crc": 157,
+   "false": 0,
+   "pre": 1212,
+   "code": 19200,
+   "info_err": 509,
+   "info": 9600,
+   "sym_err": 1202,
+   "sym": 14400,
+   "dprime": [
+    1.2803987807184902,
+    2.079993925683283,
+    4.496737070695076
+   ]
+  }
+ },
+ {
+  "part": "+gated baseline",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "smooth",
+   "hyst": 3.0,
+   "baseline": "rollmed",
+   "win": 2.0,
+   "gate": 0.03
+  },
+  "body": {
+   "frames": 250,
+   "per": 61,
+   "crc": 189,
+   "false": 0,
+   "pre": 1983,
+   "code": 24000,
+   "info_err": 961,
+   "info": 12000,
+   "sym_err": 1983,
+   "sym": 21600,
+   "dprime": [
+    5.340249020113904
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 33,
+   "crc": 167,
+   "false": 0,
+   "pre": 1023,
+   "code": 19200,
+   "info_err": 425,
+   "info": 9600,
+   "sym_err": 1017,
+   "sym": 14400,
+   "dprime": [
+    1.409517411335621,
+    2.2380384834462332,
+    4.638123602249207
+   ]
+  }
+ },
+ {
+  "part": "+gated baseline",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "smooth",
+   "hyst": 3.0,
+   "baseline": "rollmed",
+   "win": 2.0,
+   "gate": 0.1
+  },
+  "body": {
+   "frames": 250,
+   "per": 70,
+   "crc": 180,
+   "false": 0,
+   "pre": 2371,
+   "code": 24000,
+   "info_err": 1150,
+   "info": 12000,
+   "sym_err": 2371,
+   "sym": 21600,
+   "dprime": [
+    5.317186077717833
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 44,
+   "crc": 156,
+   "false": 0,
+   "pre": 1291,
+   "code": 19200,
+   "info_err": 561,
+   "info": 9600,
+   "sym_err": 1281,
+   "sym": 14400,
+   "dprime": [
+    1.3139947124730316,
+    2.0802536460681487,
+    4.500856573434308
+   ]
+  }
+ },
+ {
+  "part": "+gated baseline",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "smooth",
+   "hyst": 3.0,
+   "baseline": "rollmed",
+   "win": 1.0,
+   "gate": 0.1
+  },
+  "body": {
+   "frames": 250,
+   "per": 70,
+   "crc": 180,
+   "false": 0,
+   "pre": 2362,
+   "code": 24000,
+   "info_err": 1148,
+   "info": 12000,
+   "sym_err": 2362,
+   "sym": 21600,
+   "dprime": [
+    5.302232944493917
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 44,
+   "crc": 156,
+   "false": 0,
+   "pre": 1295,
+   "code": 19200,
+   "info_err": 557,
+   "info": 9600,
+   "sym_err": 1285,
+   "sym": 14400,
+   "dprime": [
+    1.314176132135757,
+    2.0817166659934876,
+    4.493441489838565
+   ]
+  }
+ },
+ {
+  "part": "+gated baseline",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "smooth",
+   "hyst": 3.0,
+   "baseline": "rollmed",
+   "win": 2.0,
+   "gate": 0.3
+  },
+  "body": {
+   "frames": 250,
+   "per": 79,
+   "crc": 171,
+   "false": 0,
+   "pre": 2756,
+   "code": 24000,
+   "info_err": 1346,
+   "info": 12000,
+   "sym_err": 2756,
+   "sym": 21600,
+   "dprime": [
+    5.262175740510981
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 55,
+   "crc": 145,
+   "false": 0,
+   "pre": 1586,
+   "code": 19200,
+   "info_err": 707,
+   "info": 9600,
+   "sym_err": 1573,
+   "sym": 14400,
+   "dprime": [
+    1.3455676026161838,
+    2.113687355749657,
+    4.578714732464188
+   ]
+  }
+ },
+ {
+  "part": "baseline alone, gated",
+  "kw": {
+   "baseline": "rollmed",
+   "win": 2.0,
+   "gate": 0.03
+  },
+  "body": {
+   "frames": 250,
+   "per": 19,
+   "crc": 231,
+   "false": 0,
+   "pre": 397,
+   "code": 24000,
+   "info_err": 135,
+   "info": 12000,
+   "sym_err": 397,
+   "sym": 21600,
+   "dprime": [
+    4.742526405767624
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 2,
+   "crc": 198,
+   "false": 0,
+   "pre": 87,
+   "code": 19200,
+   "info_err": 14,
+   "info": 9600,
+   "sym_err": 88,
+   "sym": 14400,
+   "dprime": [
+    2.9224851002785415,
+    4.240712285120091,
+    6.951316172589486
+   ]
+  }
+ },
+ {
+  "part": "baseline alone, gated",
+  "kw": {
+   "baseline": "rollmed",
+   "win": 2.0,
+   "gate": 0.1
+  },
+  "body": {
+   "frames": 250,
+   "per": 23,
+   "crc": 227,
+   "false": 0,
+   "pre": 536,
+   "code": 24000,
+   "info_err": 194,
+   "info": 12000,
+   "sym_err": 536,
+   "sym": 21600,
+   "dprime": [
+    4.742420312937336
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 1,
+   "crc": 199,
+   "false": 0,
+   "pre": 72,
+   "code": 19200,
+   "info_err": 6,
+   "info": 9600,
+   "sym_err": 71,
+   "sym": 14400,
+   "dprime": [
+    2.9637406639524255,
+    4.311467339733919,
+    6.98624002380024
+   ]
+  }
+ }
+]

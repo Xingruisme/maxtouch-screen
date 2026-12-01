@@ -1,0 +1,4233 @@
+{
+ "chosen": {
+  "baseline": "rollmed",
+  "win": 2.0,
+  "alpha": 1.0,
+  "kappa": 0.12,
+  "node": "fixed"
+ },
+ "why": "development recordings, packets wrong through body / direct (frozen 40/250, 0/200): node: fixed 9, 0 | smooth 28, 0 | fusion 11, 2 -> fixed.  gain: kappa 0.12, this frame alone 24, 0 (0.08: 25, 0.18: 25, smoothed over frames: 25-27) -> kappa 0.12, alpha 1.  baseline: per-frame mean 27, 12 | rolling median 0.5 / 1 / 2 / 3 / 4 s: 12, 18 / 13, 11 / 17, 3 / 22, 1 / 23, 1 | trimmed mean 0.5 / 1 / 2 s: 28, 42 / 32, 32 / 28, 18 | line fit 18-24, 0-4 | 'mode' 0.3 / 0.5 / 1 s: 28, 64 / 30, 41 / 29, 16 -> rolling median 2 s as the best of the three asked for; every one costs packets on direct contact.  combined: node + gain 4, 0; adding any baseline tracker made it worse (16-35, 0-41), so the decoder chosen on development is node + gain with the frozen decoder's own baseline; 'all three parts' is reported next to it.  blind timing on node + gain: 5, 0.",
+ "table": [
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "frozen (trx-nopre-2)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {},
+   "frames": 50,
+   "per": 6,
+   "crc": 44,
+   "false": 0,
+   "pre": 301,
+   "code": 4800,
+   "info_err": 118,
+   "info": 2400,
+   "sym_err": 210,
+   "sym": 2400,
+   "dprime": [
+    3.065216978624742,
+    4.461174504222924,
+    5.242296023780219
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "baseline tracking only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 2,
+   "crc": 48,
+   "false": 0,
+   "pre": 115,
+   "code": 4800,
+   "info_err": 43,
+   "info": 2400,
+   "sym_err": 107,
+   "sym": 2400,
+   "dprime": [
+    2.342501453153802,
+    3.366338427181187,
+    4.573963140768627
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "gain adaptation only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12
+   },
+   "frames": 50,
+   "per": 5,
+   "crc": 45,
+   "false": 0,
+   "pre": 276,
+   "code": 4800,
+   "info_err": 110,
+   "info": 2400,
+   "sym_err": 189,
+   "sym": 2400,
+   "dprime": [
+    0.10564562891321182,
+    0.04966511866492798,
+    0.06621141213319097
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "robust node selection only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 9,
+   "crc": 41,
+   "false": 0,
+   "pre": 183,
+   "code": 4800,
+   "info_err": 118,
+   "info": 2400,
+   "sym_err": 173,
+   "sym": 2400,
+   "dprime": [
+    2.101608727144437,
+    2.4996521893550288,
+    2.014027902708421
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "combined: node + gain (chosen on dev)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 9,
+   "crc": 41,
+   "false": 0,
+   "pre": 181,
+   "code": 4800,
+   "info_err": 121,
+   "info": 2400,
+   "sym_err": 168,
+   "sym": 2400,
+   "dprime": [
+    2.8777233712442167,
+    3.478719470379881,
+    2.61411884142006
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "combined: all three parts",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 3,
+   "crc": 47,
+   "false": 0,
+   "pre": 93,
+   "code": 4800,
+   "info_err": 41,
+   "info": 2400,
+   "sym_err": 90,
+   "sym": 2400,
+   "dprime": [
+    3.4124269278224677,
+    4.83350126640159,
+    4.671812820854424
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "combined (chosen), blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 9,
+   "crc": 41,
+   "false": 0,
+   "pre": 167,
+   "code": 4800,
+   "info_err": 100,
+   "info": 2400,
+   "sym_err": 155,
+   "sym": 2400,
+   "dprime": [
+    2.924503484281065,
+    3.5235801843259713,
+    2.843744595184717
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "combined: all three, blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 3,
+   "crc": 47,
+   "false": 0,
+   "pre": 70,
+   "code": 4800,
+   "info_err": 30,
+   "info": 2400,
+   "sym_err": 69,
+   "sym": 2400,
+   "dprime": [
+    3.470827696856313,
+    5.150996108932048,
+    7.452587985534965
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "baseline only: per-frame mean",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "frame"
+   },
+   "frames": 50,
+   "per": 1,
+   "crc": 49,
+   "false": 0,
+   "pre": 89,
+   "code": 4800,
+   "info_err": 23,
+   "info": 2400,
+   "sym_err": 89,
+   "sym": 2400,
+   "dprime": [
+    2.730334685101603,
+    3.8992447456922763,
+    4.478940512888147
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "baseline only: trimmed mean 2 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "robust",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 7,
+   "crc": 43,
+   "false": 0,
+   "pre": 222,
+   "code": 4800,
+   "info_err": 88,
+   "info": 2400,
+   "sym_err": 212,
+   "sym": 2400,
+   "dprime": [
+    2.0928234953640232,
+    3.0703753335779687,
+    4.119210244312725
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "baseline only: 'mode' 1 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "mode",
+    "win": 1.0
+   },
+   "frames": 50,
+   "per": 10,
+   "crc": 40,
+   "false": 0,
+   "pre": 300,
+   "code": 4800,
+   "info_err": 82,
+   "info": 2400,
+   "sym_err": 265,
+   "sym": 2400,
+   "dprime": [
+    1.4674430972081005,
+    1.9105128975195091,
+    2.7063490780106356
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "node only: smooth",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 2,
+   "crc": 48,
+   "false": 0,
+   "pre": 48,
+   "code": 4800,
+   "info_err": 6,
+   "info": 2400,
+   "sym_err": 47,
+   "sym": 2400,
+   "dprime": [
+    3.198584132699733,
+    4.632974233088897,
+    4.9823756691747825
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "node only: fusion",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "fusion"
+   },
+   "frames": 50,
+   "per": 3,
+   "crc": 47,
+   "false": 0,
+   "pre": 86,
+   "code": 4800,
+   "info_err": 22,
+   "info": 2400,
+   "sym_err": 86,
+   "sym": 2400,
+   "dprime": [
+    3.1444087449983438,
+    4.470170435394128,
+    4.67326786003684
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "node smooth + gain",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 27,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 27,
+   "sym": 2400,
+   "dprime": [
+    3.4684039252253025,
+    4.964892496937281,
+    5.0831164574610455
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "ORACLE combined (chosen) + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 5,
+   "crc": 45,
+   "false": 0,
+   "pre": 135,
+   "code": 4800,
+   "info_err": 38,
+   "info": 2400,
+   "sym_err": 130,
+   "sym": 2400,
+   "dprime": [
+    2.9912458695275075,
+    3.211522199017494,
+    2.3576248839449043
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 30,
+   "config": "ORACLE frozen + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {},
+   "frames": 50,
+   "per": 5,
+   "crc": 45,
+   "false": 0,
+   "pre": 287,
+   "code": 4800,
+   "info_err": 115,
+   "info": 2400,
+   "sym_err": 200,
+   "sym": 2400,
+   "dprime": [
+    0.12953769649165453,
+    0.06085811469221,
+    3.157441136683241
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+    "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "frozen (trx-nopre-2)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {},
+   "frames": 50,
+   "per": 13,
+   "crc": 37,
+   "false": 0,
+   "pre": 524,
+   "code": 4800,
+   "info_err": 181,
+   "info": 2400,
+   "sym_err": 445,
+   "sym": 2400,
+   "dprime": [
+    1.613816467433759,
+    2.6114038730359797,
+    3.9672494870917463
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "baseline tracking only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 6,
+   "crc": 44,
+   "false": 0,
+   "pre": 203,
+   "code": 4800,
+   "info_err": 66,
+   "info": 2400,
+   "sym_err": 198,
+   "sym": 2400,
+   "dprime": [
+    1.9524295638503537,
+    3.1350018400116966,
+    5.348263958435468
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "gain adaptation only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12
+   },
+   "frames": 50,
+   "per": 15,
+   "crc": 35,
+   "false": 0,
+   "pre": 346,
+   "code": 4800,
+   "info_err": 94,
+   "info": 2400,
+   "sym_err": 351,
+   "sym": 2400,
+   "dprime": [
+    1.803093840242493,
+    2.7210959078780728,
+    3.123103498469471
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "robust node selection only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 8,
+   "crc": 42,
+   "false": 0,
+   "pre": 286,
+   "code": 4800,
+   "info_err": 104,
+   "info": 2400,
+   "sym_err": 281,
+   "sym": 2400,
+   "dprime": [
+    1.8833761240341174,
+    2.895539174155743,
+    3.7002504342688756
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "combined: node + gain (chosen on dev)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 16,
+   "crc": 34,
+   "false": 0,
+   "pre": 342,
+   "code": 4800,
+   "info_err": 152,
+   "info": 2400,
+   "sym_err": 336,
+   "sym": 2400,
+   "dprime": [
+    1.7883406960825798,
+    2.762732321477719,
+    3.5112322048154336
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "combined: all three parts",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 6,
+   "crc": 44,
+   "false": 0,
+   "pre": 144,
+   "code": 4800,
+   "info_err": 22,
+   "info": 2400,
+   "sym_err": 139,
+   "sym": 2400,
+   "dprime": [
+    2.1065068310426085,
+    3.5337119262473005,
+    6.614043769947785
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "combined (chosen), blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 16,
+   "crc": 34,
+   "false": 0,
+   "pre": 339,
+   "code": 4800,
+   "info_err": 164,
+   "info": 2400,
+   "sym_err": 335,
+   "sym": 2400,
+   "dprime": [
+    1.7543324915045324,
+    2.7419884500940532,
+    3.4853888087113942
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "combined: all three, blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 5,
+   "crc": 45,
+   "false": 0,
+   "pre": 137,
+   "code": 4800,
+   "info_err": 17,
+   "info": 2400,
+   "sym_err": 133,
+   "sym": 2400,
+   "dprime": [
+    2.068009955298762,
+    3.5064389267544853,
+    6.245264257782697
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "baseline only: per-frame mean",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "frame"
+   },
+   "frames": 50,
+   "per": 11,
+   "crc": 39,
+   "false": 0,
+   "pre": 294,
+   "code": 4800,
+   "info_err": 112,
+   "info": 2400,
+   "sym_err": 290,
+   "sym": 2400,
+   "dprime": [
+    1.9881247924774819,
+    3.2167590291006376,
+    4.630121767583338
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "baseline only: trimmed mean 2 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "robust",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 15,
+   "crc": 35,
+   "false": 0,
+   "pre": 346,
+   "code": 4800,
+   "info_err": 144,
+   "info": 2400,
+   "sym_err": 340,
+   "sym": 2400,
+   "dprime": [
+    1.968534766775843,
+    3.141450713692117,
+    4.622383933903222
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "baseline only: 'mode' 1 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "mode",
+    "win": 1.0
+   },
+   "frames": 50,
+   "per": 9,
+   "crc": 41,
+   "false": 0,
+   "pre": 241,
+   "code": 4800,
+   "info_err": 81,
+   "info": 2400,
+   "sym_err": 235,
+   "sym": 2400,
+   "dprime": [
+    1.8439774683534784,
+    2.760423961002882,
+    3.896350480109234
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "node only: smooth",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 8,
+   "crc": 42,
+   "false": 0,
+   "pre": 286,
+   "code": 4800,
+   "info_err": 104,
+   "info": 2400,
+   "sym_err": 281,
+   "sym": 2400,
+   "dprime": [
+    1.8833761240341174,
+    2.895539174155743,
+    3.7002504342688756
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "node only: fusion",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "fusion"
+   },
+   "frames": 50,
+   "per": 11,
+   "crc": 39,
+   "false": 0,
+   "pre": 332,
+   "code": 4800,
+   "info_err": 143,
+   "info": 2400,
+   "sym_err": 330,
+   "sym": 2400,
+   "dprime": [
+    1.8624873874825834,
+    2.8278658058404056,
+    3.4702424046484617
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "node smooth + gain",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 16,
+   "crc": 34,
+   "false": 0,
+   "pre": 342,
+   "code": 4800,
+   "info_err": 152,
+   "info": 2400,
+   "sym_err": 336,
+   "sym": 2400,
+   "dprime": [
+    1.7883406960825798,
+    2.762732321477719,
+    3.5112322048154336
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "ORACLE combined (chosen) + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 3,
+   "crc": 47,
+   "false": 0,
+   "pre": 172,
+   "code": 4800,
+   "info_err": 14,
+   "info": 2400,
+   "sym_err": 168,
+   "sym": 2400,
+   "dprime": [
+    2.047740554896982,
+    3.141035303324189,
+    4.091836199399791
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 60,
+   "config": "ORACLE frozen + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {},
+   "frames": 50,
+   "per": 5,
+   "crc": 45,
+   "false": 0,
+   "pre": 208,
+   "code": 4800,
+   "info_err": 48,
+   "info": 2400,
+   "sym_err": 204,
+   "sym": 2400,
+   "dprime": [
+    1.985262401854283,
+    2.764864487260101,
+    3.1328916352209433
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+    "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "frozen (trx-nopre-2)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {},
+   "frames": 50,
+   "per": 13,
+   "crc": 37,
+   "false": 0,
+   "pre": 522,
+   "code": 4800,
+   "info_err": 176,
+   "info": 2400,
+   "sym_err": 469,
+   "sym": 2400,
+   "dprime": [
+    1.4702730684134742,
+    2.484626035664327,
+    4.108461069176286
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "baseline tracking only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 5,
+   "crc": 45,
+   "false": 0,
+   "pre": 265,
+   "code": 4800,
+   "info_err": 38,
+   "info": 2400,
+   "sym_err": 242,
+   "sym": 2400,
+   "dprime": [
+    1.6091216928827696,
+    2.497672170281987,
+    4.214449532318141
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "gain adaptation only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12
+   },
+   "frames": 50,
+   "per": 4,
+   "crc": 46,
+   "false": 0,
+   "pre": 261,
+   "code": 4800,
+   "info_err": 44,
+   "info": 2400,
+   "sym_err": 243,
+   "sym": 2400,
+   "dprime": [
+    1.597489586733203,
+    2.622903962935805,
+    4.299011068403773
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "robust node selection only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 5,
+   "crc": 45,
+   "false": 0,
+   "pre": 284,
+   "code": 4800,
+   "info_err": 45,
+   "info": 2400,
+   "sym_err": 259,
+   "sym": 2400,
+   "dprime": [
+    1.6264489972479557,
+    2.611852603838417,
+    4.533323866402291
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "combined: node + gain (chosen on dev)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 2,
+   "crc": 48,
+   "false": 0,
+   "pre": 236,
+   "code": 4800,
+   "info_err": 27,
+   "info": 2400,
+   "sym_err": 214,
+   "sym": 2400,
+   "dprime": [
+    1.6278832783130983,
+    2.6229008747911386,
+    4.587634135245579
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "combined: all three parts",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 1,
+   "crc": 49,
+   "false": 0,
+   "pre": 205,
+   "code": 4800,
+   "info_err": 8,
+   "info": 2400,
+   "sym_err": 184,
+   "sym": 2400,
+   "dprime": [
+    1.6326924707580917,
+    2.6627965077994187,
+    4.796312322772197
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "combined (chosen), blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 3,
+   "crc": 47,
+   "false": 0,
+   "pre": 237,
+   "code": 4800,
+   "info_err": 30,
+   "info": 2400,
+   "sym_err": 220,
+   "sym": 2400,
+   "dprime": [
+    1.6427783336886548,
+    2.7017418048524937,
+    4.620932476008597
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "combined: all three, blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 1,
+   "crc": 49,
+   "false": 0,
+   "pre": 209,
+   "code": 4800,
+   "info_err": 8,
+   "info": 2400,
+   "sym_err": 190,
+   "sym": 2400,
+   "dprime": [
+    1.6565851512379264,
+    2.7348167088873447,
+    4.818886192877269
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "baseline only: per-frame mean",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "frame"
+   },
+   "frames": 50,
+   "per": 9,
+   "crc": 41,
+   "false": 0,
+   "pre": 422,
+   "code": 4800,
+   "info_err": 99,
+   "info": 2400,
+   "sym_err": 399,
+   "sym": 2400,
+   "dprime": [
+    1.6041442018055712,
+    2.473555850976688,
+    3.4762772578856755
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "baseline only: trimmed mean 2 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "robust",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 12,
+   "crc": 38,
+   "false": 0,
+   "pre": 366,
+   "code": 4800,
+   "info_err": 68,
+   "info": 2400,
+   "sym_err": 344,
+   "sym": 2400,
+   "dprime": [
+    1.6016388680530422,
+    2.56115743253812,
+    3.840820944516145
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "baseline only: 'mode' 1 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "mode",
+    "win": 1.0
+   },
+   "frames": 50,
+   "per": 5,
+   "crc": 45,
+   "false": 0,
+   "pre": 301,
+   "code": 4800,
+   "info_err": 62,
+   "info": 2400,
+   "sym_err": 275,
+   "sym": 2400,
+   "dprime": [
+    1.515675634317689,
+    2.349664463278387,
+    3.9688786557107885
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "node only: smooth",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 5,
+   "crc": 45,
+   "false": 0,
+   "pre": 284,
+   "code": 4800,
+   "info_err": 45,
+   "info": 2400,
+   "sym_err": 259,
+   "sym": 2400,
+   "dprime": [
+    1.6264489972479557,
+    2.611852603838417,
+    4.533323866402291
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "node only: fusion",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "fusion"
+   },
+   "frames": 50,
+   "per": 5,
+   "crc": 45,
+   "false": 0,
+   "pre": 244,
+   "code": 4800,
+   "info_err": 38,
+   "info": 2400,
+   "sym_err": 223,
+   "sym": 2400,
+   "dprime": [
+    1.648901554296485,
+    2.6433116244362824,
+    4.505611879677083
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "node smooth + gain",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 2,
+   "crc": 48,
+   "false": 0,
+   "pre": 236,
+   "code": 4800,
+   "info_err": 27,
+   "info": 2400,
+   "sym_err": 214,
+   "sym": 2400,
+   "dprime": [
+    1.6278832783130983,
+    2.6229008747911386,
+    4.587634135245579
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "ORACLE combined (chosen) + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 1,
+   "crc": 49,
+   "false": 0,
+   "pre": 267,
+   "code": 4800,
+   "info_err": 2,
+   "info": 2400,
+   "sym_err": 247,
+   "sym": 2400,
+   "dprime": [
+    1.63889961493434,
+    2.5701508338971304,
+    4.531601294888928
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "through body",
+   "bit_rate": 90,
+   "config": "ORACLE frozen + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {},
+   "frames": 50,
+   "per": 2,
+   "crc": 48,
+   "false": 0,
+   "pre": 259,
+   "code": 4800,
+   "info_err": 14,
+   "info": 2400,
+   "sym_err": 237,
+   "sym": 2400,
+   "dprime": [
+    1.6229324977356325,
+    2.579172419129751,
+    4.238396045136612
+   ],
+   "recordings": [
+    "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+    "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "frozen (trx-nopre-2)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {},
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 7,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 7,
+   "sym": 2400,
+   "dprime": [
+    3.700205600846725,
+    5.834668348385739,
+    8.983247830722384
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "baseline tracking only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 7,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 7,
+   "sym": 2400,
+   "dprime": [
+    3.70054401358647,
+    5.836555245239506,
+    8.997110618362305
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "gain adaptation only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 5,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 5,
+   "sym": 2400,
+   "dprime": [
+    3.6828875884160053,
+    5.837848405487637,
+    9.090377980611677
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "robust node selection only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 6,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 6,
+   "sym": 2400,
+   "dprime": [
+    3.647070326171082,
+    5.727284833924678,
+    9.272617235710046
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "combined: node + gain (chosen on dev)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 7,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 7,
+   "sym": 2400,
+   "dprime": [
+    3.64576899552294,
+    5.757027298723783,
+    9.327259994233279
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "combined: all three parts",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 7,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 7,
+   "sym": 2400,
+   "dprime": [
+    3.6347337786826515,
+    5.7326420887666165,
+    9.291250783597848
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "combined (chosen), blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 8,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 8,
+   "sym": 2400,
+   "dprime": [
+    3.6078966046400525,
+    5.797267396915039,
+    11.787376757657764
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "combined: all three, blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 8,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 9,
+   "sym": 2400,
+   "dprime": [
+    3.5944398860866555,
+    5.786805993419419,
+    11.739317123369313
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "baseline only: per-frame mean",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "frame"
+   },
+   "frames": 50,
+   "per": 3,
+   "crc": 47,
+   "false": 0,
+   "pre": 59,
+   "code": 4800,
+   "info_err": 30,
+   "info": 2400,
+   "sym_err": 59,
+   "sym": 2400,
+   "dprime": [
+    3.659868643206549,
+    5.646869626088283,
+    7.728854500072074
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "baseline only: trimmed mean 2 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "robust",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 10,
+   "crc": 40,
+   "false": 0,
+   "pre": 127,
+   "code": 4800,
+   "info_err": 49,
+   "info": 2400,
+   "sym_err": 127,
+   "sym": 2400,
+   "dprime": [
+    3.641488524638327,
+    5.600055935801364,
+    7.2841503808084935
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "baseline only: 'mode' 1 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "mode",
+    "win": 1.0
+   },
+   "frames": 50,
+   "per": 8,
+   "crc": 42,
+   "false": 0,
+   "pre": 61,
+   "code": 4800,
+   "info_err": 16,
+   "info": 2400,
+   "sym_err": 59,
+   "sym": 2400,
+   "dprime": [
+    3.3174074003912524,
+    4.411411536937765,
+    5.614316856198203
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "node only: smooth",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 6,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 6,
+   "sym": 2400,
+   "dprime": [
+    3.650610121404899,
+    5.752940954239226,
+    9.138591900139623
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "node only: fusion",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "fusion"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 14,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 14,
+   "sym": 2400,
+   "dprime": [
+    3.6719981180115853,
+    5.75017254380565,
+    9.030541930363865
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "node smooth + gain",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 6,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 6,
+   "sym": 2400,
+   "dprime": [
+    3.645732539598853,
+    5.785350257797853,
+    9.207697851447145
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "ORACLE combined (chosen) + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 38,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 38,
+   "sym": 2400,
+   "dprime": [
+    3.666208640979274,
+    5.559491314842193,
+    9.120806991550435
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 30,
+   "config": "ORACLE frozen + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {},
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 8,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 8,
+   "sym": 2400,
+   "dprime": [
+    3.7206869881516194,
+    5.676495472883495,
+    8.861498586065824
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+    "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "frozen (trx-nopre-2)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {},
+   "frames": 50,
+   "per": 1,
+   "crc": 49,
+   "false": 0,
+   "pre": 62,
+   "code": 4800,
+   "info_err": 3,
+   "info": 2400,
+   "sym_err": 61,
+   "sym": 2400,
+   "dprime": [
+    2.350759105231776,
+    3.9461281850178715,
+    7.015725251836275
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "baseline tracking only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 106,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 104,
+   "sym": 2400,
+   "dprime": [
+    2.3506459078807285,
+    3.94450830294573,
+    7.011234341808869
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "gain adaptation only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 54,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 52,
+   "sym": 2400,
+   "dprime": [
+    2.381308871400663,
+    4.020485568761742,
+    7.210815516850918
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "robust node selection only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 2,
+   "crc": 48,
+   "false": 0,
+   "pre": 73,
+   "code": 4800,
+   "info_err": 18,
+   "info": 2400,
+   "sym_err": 69,
+   "sym": 2400,
+   "dprime": [
+    2.34807914892429,
+    3.9637075117841363,
+    5.961227461304482
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "combined: node + gain (chosen on dev)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 52,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 51,
+   "sym": 2400,
+   "dprime": [
+    2.3800452484050196,
+    4.051894852746649,
+    6.157675618052981
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "combined: all three parts",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 51,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 51,
+   "sym": 2400,
+   "dprime": [
+    2.3794291963632843,
+    4.056860368093559,
+    6.090417570484439
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "combined (chosen), blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 54,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 52,
+   "sym": 2400,
+   "dprime": [
+    2.341711721483361,
+    4.010067940438314,
+    6.215340676478025
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "combined: all three, blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 53,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 50,
+   "sym": 2400,
+   "dprime": [
+    2.3400111269062327,
+    4.010474404165171,
+    6.1576210292756315
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "baseline only: per-frame mean",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "frame"
+   },
+   "frames": 50,
+   "per": 4,
+   "crc": 46,
+   "false": 0,
+   "pre": 167,
+   "code": 4800,
+   "info_err": 63,
+   "info": 2400,
+   "sym_err": 163,
+   "sym": 2400,
+   "dprime": [
+    2.298631797770447,
+    3.7740224469971944,
+    5.686043622134865
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "baseline only: trimmed mean 2 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "robust",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 13,
+   "crc": 37,
+   "false": 0,
+   "pre": 236,
+   "code": 4800,
+   "info_err": 93,
+   "info": 2400,
+   "sym_err": 233,
+   "sym": 2400,
+   "dprime": [
+    2.3049588046441216,
+    3.7848909297366062,
+    5.567867074722589
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "baseline only: 'mode' 1 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "mode",
+    "win": 1.0
+   },
+   "frames": 50,
+   "per": 2,
+   "crc": 48,
+   "false": 0,
+   "pre": 107,
+   "code": 4800,
+   "info_err": 6,
+   "info": 2400,
+   "sym_err": 105,
+   "sym": 2400,
+   "dprime": [
+    2.3515777425118847,
+    3.8400981573270028,
+    6.424296033836929
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "node only: smooth",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 2,
+   "crc": 48,
+   "false": 0,
+   "pre": 75,
+   "code": 4800,
+   "info_err": 12,
+   "info": 2400,
+   "sym_err": 75,
+   "sym": 2400,
+   "dprime": [
+    2.320917009712947,
+    3.804368027121621,
+    6.934916171403403
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "node only: fusion",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "fusion"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 63,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 63,
+   "sym": 2400,
+   "dprime": [
+    2.326625961016257,
+    3.834695444741531,
+    7.136134269473297
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "node smooth + gain",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 54,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 52,
+   "sym": 2400,
+   "dprime": [
+    2.3419754605262524,
+    3.871687702905416,
+    7.140913586635939
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "ORACLE combined (chosen) + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 82,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 79,
+   "sym": 2400,
+   "dprime": [
+    2.375982356100033,
+    3.866474134979405,
+    5.913055635386772
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 60,
+   "config": "ORACLE frozen + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {},
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 56,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 54,
+   "sym": 2400,
+   "dprime": [
+    2.375245271093455,
+    3.7945079793644325,
+    6.878616558155443
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+    "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "frozen (trx-nopre-2)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {},
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 138,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 126,
+   "sym": 2400,
+   "dprime": [
+    1.8314276969602141,
+    2.8051726318593144,
+    5.38285456198733
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "baseline tracking only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 1,
+   "crc": 49,
+   "false": 0,
+   "pre": 138,
+   "code": 4800,
+   "info_err": 1,
+   "info": 2400,
+   "sym_err": 125,
+   "sym": 2400,
+   "dprime": [
+    1.8297887132990809,
+    2.810245597479009,
+    5.3811776842999315
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "gain adaptation only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12
+   },
+   "frames": 50,
+   "per": 1,
+   "crc": 49,
+   "false": 0,
+   "pre": 140,
+   "code": 4800,
+   "info_err": 1,
+   "info": 2400,
+   "sym_err": 129,
+   "sym": 2400,
+   "dprime": [
+    1.823112068090434,
+    2.806060267178029,
+    5.408406292541903
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "robust node selection only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 155,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 143,
+   "sym": 2400,
+   "dprime": [
+    1.8121808133977266,
+    2.750499360047816,
+    4.7459379270457696
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "combined: node + gain (chosen on dev)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 152,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 136,
+   "sym": 2400,
+   "dprime": [
+    1.8019813957294315,
+    2.751520231757026,
+    4.786531635032758
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "combined: all three parts",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 159,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 142,
+   "sym": 2400,
+   "dprime": [
+    1.7909405578116238,
+    2.7557379569608105,
+    4.755005532910258
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "combined (chosen), blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 164,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 147,
+   "sym": 2400,
+   "dprime": [
+    1.777550936235737,
+    2.6934180758339648,
+    4.736378830187514
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "combined: all three, blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 164,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 148,
+   "sym": 2400,
+   "dprime": [
+    1.7778559205471929,
+    2.6929844867825246,
+    4.689706910156413
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "baseline only: per-frame mean",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "frame"
+   },
+   "frames": 50,
+   "per": 8,
+   "crc": 42,
+   "false": 0,
+   "pre": 306,
+   "code": 4800,
+   "info_err": 85,
+   "info": 2400,
+   "sym_err": 290,
+   "sym": 2400,
+   "dprime": [
+    1.7788854045489155,
+    2.662706478301351,
+    3.9563134859056994
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "baseline only: trimmed mean 2 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "robust",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 12,
+   "crc": 38,
+   "false": 0,
+   "pre": 260,
+   "code": 4800,
+   "info_err": 92,
+   "info": 2400,
+   "sym_err": 241,
+   "sym": 2400,
+   "dprime": [
+    1.8011452478142984,
+    2.721364192954946,
+    4.262757875187011
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "baseline only: 'mode' 1 s",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "baseline": "mode",
+    "win": 1.0
+   },
+   "frames": 50,
+   "per": 1,
+   "crc": 49,
+   "false": 0,
+   "pre": 141,
+   "code": 4800,
+   "info_err": 1,
+   "info": 2400,
+   "sym_err": 129,
+   "sym": 2400,
+   "dprime": [
+    1.8237504215777498,
+    2.8032712009552494,
+    5.340017106589805
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "node only: smooth",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 163,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 150,
+   "sym": 2400,
+   "dprime": [
+    1.7931681669946309,
+    2.7418478758904334,
+    5.430346171201125
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "node only: fusion",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "node": "fusion"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 180,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 168,
+   "sym": 2400,
+   "dprime": [
+    1.8011083145475806,
+    2.7081834332009658,
+    5.430810916821299
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "node smooth + gain",
+   "oracle": false,
+   "block": "variants",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "smooth"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 148,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 137,
+   "sym": 2400,
+   "dprime": [
+    1.7862441764797121,
+    2.7423768071427177,
+    5.477373511917758
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "ORACLE combined (chosen) + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 207,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 191,
+   "sym": 2400,
+   "dprime": [
+    1.818264484093401,
+    2.694797488151393,
+    4.659722368239064
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "direct contact",
+   "bit_rate": 90,
+   "config": "ORACLE frozen + true levels/frame",
+   "oracle": true,
+   "block": "oracle",
+   "settings": {},
+   "frames": 50,
+   "per": 1,
+   "crc": 49,
+   "false": 0,
+   "pre": 164,
+   "code": 4800,
+   "info_err": 2,
+   "info": 2400,
+   "sym_err": 146,
+   "sym": 2400,
+   "dprime": [
+    1.8317915870085733,
+    2.7358488699292414,
+    5.274330121734053
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+    "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 95,
+   "config": "frozen (trx-nopre-2)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {},
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 166,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 151,
+   "sym": 2400,
+   "dprime": [
+    1.6571437746934103,
+    2.8415854635478617,
+    4.650229626871521
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_47baud_c0_20261130_221156",
+    "stent_trx_drct_ask4_47baud_c1_20261130_221243"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 95,
+   "config": "baseline tracking only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 166,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 152,
+   "sym": 2400,
+   "dprime": [
+    1.6570022237325261,
+    2.844276164648024,
+    4.66913147051981
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_47baud_c0_20261130_221156",
+    "stent_trx_drct_ask4_47baud_c1_20261130_221243"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 95,
+   "config": "gain adaptation only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 173,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 155,
+   "sym": 2400,
+   "dprime": [
+    1.6361186585422824,
+    2.837366074759418,
+    4.6352236770462465
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_47baud_c0_20261130_221156",
+    "stent_trx_drct_ask4_47baud_c1_20261130_221243"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 95,
+   "config": "robust node selection only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 180,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 164,
+   "sym": 2400,
+   "dprime": [
+    1.6215962629682656,
+    2.768223177436511,
+    4.975886288843385
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_47baud_c0_20261130_221156",
+    "stent_trx_drct_ask4_47baud_c1_20261130_221243"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 95,
+   "config": "combined: node + gain (chosen on dev)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 177,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 162,
+   "sym": 2400,
+   "dprime": [
+    1.612297814461194,
+    2.7663660087086117,
+    4.960791426372363
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_47baud_c0_20261130_221156",
+    "stent_trx_drct_ask4_47baud_c1_20261130_221243"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 95,
+   "config": "combined: all three parts",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 184,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 171,
+   "sym": 2400,
+   "dprime": [
+    1.6055826323322955,
+    2.7701215223050903,
+    4.9352263784329375
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_47baud_c0_20261130_221156",
+    "stent_trx_drct_ask4_47baud_c1_20261130_221243"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 95,
+   "config": "combined (chosen), blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 181,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 163,
+   "sym": 2400,
+   "dprime": [
+    1.5690210331081393,
+    2.711400896497887,
+    5.20377877757993
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_47baud_c0_20261130_221156",
+    "stent_trx_drct_ask4_47baud_c1_20261130_221243"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 95,
+   "config": "combined: all three, blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 183,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 165,
+   "sym": 2400,
+   "dprime": [
+    1.570422023419573,
+    2.7136338959585546,
+    5.182999937196362
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_47baud_c0_20261130_221156",
+    "stent_trx_drct_ask4_47baud_c1_20261130_221243"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 100,
+   "config": "frozen (trx-nopre-2)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {},
+   "frames": 225,
+   "per": 9,
+   "crc": 216,
+   "false": 0,
+   "pre": 827,
+   "code": 21600,
+   "info_err": 26,
+   "info": 10800,
+   "sym_err": 757,
+   "sym": 10800,
+   "dprime": [
+    1.6549063557564072,
+    2.725349752663137,
+    4.978369007950959
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_50baud_c0_20261130_221923",
+    "stent_trx_drct_ask4_50baud_c1_20261130_221025",
+    "stent_trx_drct_ask4_50baud_c1_20261130_222023",
+    "stent_trx_drct_ask4_50baud_c2_20261130_222131",
+    "stent_trx_drct_ask4_50baud_c3_20261130_222240",
+    "stent_trx_drct_ask4_50baud_c4_20261130_222348"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 100,
+   "config": "baseline tracking only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0
+   },
+   "frames": 225,
+   "per": 2,
+   "crc": 223,
+   "false": 0,
+   "pre": 805,
+   "code": 21600,
+   "info_err": 7,
+   "info": 10800,
+   "sym_err": 734,
+   "sym": 10800,
+   "dprime": [
+    1.6553751502006244,
+    2.7229203822901584,
+    4.975104478484892
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_50baud_c0_20261130_221923",
+    "stent_trx_drct_ask4_50baud_c1_20261130_221025",
+    "stent_trx_drct_ask4_50baud_c1_20261130_222023",
+    "stent_trx_drct_ask4_50baud_c2_20261130_222131",
+    "stent_trx_drct_ask4_50baud_c3_20261130_222240",
+    "stent_trx_drct_ask4_50baud_c4_20261130_222348"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 100,
+   "config": "gain adaptation only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12
+   },
+   "frames": 225,
+   "per": 7,
+   "crc": 218,
+   "false": 0,
+   "pre": 745,
+   "code": 21600,
+   "info_err": 23,
+   "info": 10800,
+   "sym_err": 681,
+   "sym": 10800,
+   "dprime": [
+    1.6510690783982855,
+    2.7214621279334845,
+    4.9900951776774365
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_50baud_c0_20261130_221923",
+    "stent_trx_drct_ask4_50baud_c1_20261130_221025",
+    "stent_trx_drct_ask4_50baud_c1_20261130_222023",
+    "stent_trx_drct_ask4_50baud_c2_20261130_222131",
+    "stent_trx_drct_ask4_50baud_c3_20261130_222240",
+    "stent_trx_drct_ask4_50baud_c4_20261130_222348"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 100,
+   "config": "robust node selection only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "node": "fixed"
+   },
+   "frames": 225,
+   "per": 35,
+   "crc": 190,
+   "false": 0,
+   "pre": 1103,
+   "code": 21600,
+   "info_err": 191,
+   "info": 10800,
+   "sym_err": 1030,
+   "sym": 10800,
+   "dprime": [
+    1.628639726101326,
+    2.6749377930826888,
+    4.795000380493743
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_50baud_c0_20261130_221923",
+    "stent_trx_drct_ask4_50baud_c1_20261130_221025",
+    "stent_trx_drct_ask4_50baud_c1_20261130_222023",
+    "stent_trx_drct_ask4_50baud_c2_20261130_222131",
+    "stent_trx_drct_ask4_50baud_c3_20261130_222240",
+    "stent_trx_drct_ask4_50baud_c4_20261130_222348"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 100,
+   "config": "combined: node + gain (chosen on dev)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 225,
+   "per": 5,
+   "crc": 220,
+   "false": 0,
+   "pre": 799,
+   "code": 21600,
+   "info_err": 10,
+   "info": 10800,
+   "sym_err": 731,
+   "sym": 10800,
+   "dprime": [
+    1.6307102927730477,
+    2.66952418021433,
+    4.773699506829076
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_50baud_c0_20261130_221923",
+    "stent_trx_drct_ask4_50baud_c1_20261130_221025",
+    "stent_trx_drct_ask4_50baud_c1_20261130_222023",
+    "stent_trx_drct_ask4_50baud_c2_20261130_222131",
+    "stent_trx_drct_ask4_50baud_c3_20261130_222240",
+    "stent_trx_drct_ask4_50baud_c4_20261130_222348"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 100,
+   "config": "combined: all three parts",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 225,
+   "per": 4,
+   "crc": 221,
+   "false": 0,
+   "pre": 820,
+   "code": 21600,
+   "info_err": 5,
+   "info": 10800,
+   "sym_err": 745,
+   "sym": 10800,
+   "dprime": [
+    1.629961148506966,
+    2.6712775091720284,
+    4.788977576058812
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_50baud_c0_20261130_221923",
+    "stent_trx_drct_ask4_50baud_c1_20261130_221025",
+    "stent_trx_drct_ask4_50baud_c1_20261130_222023",
+    "stent_trx_drct_ask4_50baud_c2_20261130_222131",
+    "stent_trx_drct_ask4_50baud_c3_20261130_222240",
+    "stent_trx_drct_ask4_50baud_c4_20261130_222348"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 100,
+   "config": "combined (chosen), blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 225,
+   "per": 5,
+   "crc": 220,
+   "false": 0,
+   "pre": 829,
+   "code": 21600,
+   "info_err": 10,
+   "info": 10800,
+   "sym_err": 755,
+   "sym": 10800,
+   "dprime": [
+    1.5986902087812338,
+    2.658725989177994,
+    4.88264825861725
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_50baud_c0_20261130_221923",
+    "stent_trx_drct_ask4_50baud_c1_20261130_221025",
+    "stent_trx_drct_ask4_50baud_c1_20261130_222023",
+    "stent_trx_drct_ask4_50baud_c2_20261130_222131",
+    "stent_trx_drct_ask4_50baud_c3_20261130_222240",
+    "stent_trx_drct_ask4_50baud_c4_20261130_222348"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 100,
+   "config": "combined: all three, blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 225,
+   "per": 4,
+   "crc": 221,
+   "false": 0,
+   "pre": 834,
+   "code": 21600,
+   "info_err": 5,
+   "info": 10800,
+   "sym_err": 762,
+   "sym": 10800,
+   "dprime": [
+    1.5984835646074127,
+    2.664250564297801,
+    4.897379010574825
+   ],
+   "recordings": [
+    "stent_trx_drct_ask4_50baud_c0_20261130_221923",
+    "stent_trx_drct_ask4_50baud_c1_20261130_221025",
+    "stent_trx_drct_ask4_50baud_c1_20261130_222023",
+    "stent_trx_drct_ask4_50baud_c2_20261130_222131",
+    "stent_trx_drct_ask4_50baud_c3_20261130_222240",
+    "stent_trx_drct_ask4_50baud_c4_20261130_222348"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 120,
+   "config": "frozen (trx-nopre-2)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {},
+   "frames": 50,
+   "per": 7,
+   "crc": 43,
+   "false": 0,
+   "pre": 327,
+   "code": 4800,
+   "info_err": 27,
+   "info": 2400,
+   "sym_err": 271,
+   "sym": 2400,
+   "dprime": [
+    1.2409486735050126,
+    2.1022009654508667,
+    3.8379109341416235
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c0_20261130_220536",
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c1_20261130_220626"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 120,
+   "config": "baseline tracking only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 8,
+   "crc": 42,
+   "false": 0,
+   "pre": 332,
+   "code": 4800,
+   "info_err": 28,
+   "info": 2400,
+   "sym_err": 274,
+   "sym": 2400,
+   "dprime": [
+    1.2402303617926762,
+    2.0979770172420693,
+    3.8089821501504875
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c0_20261130_220536",
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c1_20261130_220626"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 120,
+   "config": "gain adaptation only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12
+   },
+   "frames": 50,
+   "per": 10,
+   "crc": 40,
+   "false": 0,
+   "pre": 337,
+   "code": 4800,
+   "info_err": 35,
+   "info": 2400,
+   "sym_err": 278,
+   "sym": 2400,
+   "dprime": [
+    1.233966257047254,
+    2.1033963115562404,
+    3.834293910507222
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c0_20261130_220536",
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c1_20261130_220626"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 120,
+   "config": "robust node selection only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 10,
+   "crc": 40,
+   "false": 0,
+   "pre": 370,
+   "code": 4800,
+   "info_err": 38,
+   "info": 2400,
+   "sym_err": 305,
+   "sym": 2400,
+   "dprime": [
+    1.2355565323151785,
+    2.101223617007771,
+    3.5808210851017725
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c0_20261130_220536",
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c1_20261130_220626"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 120,
+   "config": "combined: node + gain (chosen on dev)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 11,
+   "crc": 39,
+   "false": 0,
+   "pre": 352,
+   "code": 4800,
+   "info_err": 46,
+   "info": 2400,
+   "sym_err": 288,
+   "sym": 2400,
+   "dprime": [
+    1.2342120798892355,
+    2.0982234421834884,
+    3.5666545603435855
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c0_20261130_220536",
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c1_20261130_220626"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 120,
+   "config": "combined: all three parts",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 11,
+   "crc": 39,
+   "false": 0,
+   "pre": 353,
+   "code": 4800,
+   "info_err": 46,
+   "info": 2400,
+   "sym_err": 291,
+   "sym": 2400,
+   "dprime": [
+    1.2381733025525514,
+    2.103739920921476,
+    3.552866897340833
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c0_20261130_220536",
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c1_20261130_220626"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 120,
+   "config": "combined (chosen), blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 6,
+   "crc": 44,
+   "false": 0,
+   "pre": 320,
+   "code": 4800,
+   "info_err": 19,
+   "info": 2400,
+   "sym_err": 266,
+   "sym": 2400,
+   "dprime": [
+    1.1960692100386465,
+    2.086328194148331,
+    3.886531473078186
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c0_20261130_220536",
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c1_20261130_220626"
+   ]
+  },
+  {
+   "condition": "extra direct",
+   "bit_rate": 120,
+   "config": "combined: all three, blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 7,
+   "crc": 43,
+   "false": 0,
+   "pre": 327,
+   "code": 4800,
+   "info_err": 22,
+   "info": 2400,
+   "sym_err": 270,
+   "sym": 2400,
+   "dprime": [
+    1.1978534678975494,
+    2.0812165234927593,
+    3.8672128050855252
+   ],
+   "recordings": [
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c0_20261130_220536",
+    "stent_trx_direct_ask4_battery_sweep_ask4_60baud_c1_20261130_220626"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 30,
+   "config": "frozen (trx-nopre-2)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {},
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 5,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 5,
+   "sym": 2400,
+   "dprime": [
+    3.791464499992058,
+    5.82968738138398,
+    11.914298508890953
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c0_20261124_193648",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c1_20261124_193817"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 30,
+   "config": "baseline tracking only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 5,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 5,
+   "sym": 2400,
+   "dprime": [
+    3.7977771906239135,
+    5.8248541489623795,
+    11.842579403551797
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c0_20261124_193648",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c1_20261124_193817"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 30,
+   "config": "gain adaptation only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 5,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 5,
+   "sym": 2400,
+   "dprime": [
+    3.76776031840607,
+    5.854697401388906,
+    12.133841408217364
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c0_20261124_193648",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c1_20261124_193817"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 30,
+   "config": "robust node selection only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 8,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 8,
+   "sym": 2400,
+   "dprime": [
+    3.762860843612732,
+    5.824568491192626,
+    11.960369744743772
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c0_20261124_193648",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c1_20261124_193817"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 30,
+   "config": "combined: node + gain (chosen on dev)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 6,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 6,
+   "sym": 2400,
+   "dprime": [
+    3.7454816403623297,
+    5.825009924550708,
+    12.083711187756847
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c0_20261124_193648",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c1_20261124_193817"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 30,
+   "config": "combined: all three parts",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 6,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 6,
+   "sym": 2400,
+   "dprime": [
+    3.740972349318262,
+    5.830041176530032,
+    12.081690429629285
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c0_20261124_193648",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c1_20261124_193817"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 30,
+   "config": "combined (chosen), blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 6,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 6,
+   "sym": 2400,
+   "dprime": [
+    3.778285978586107,
+    5.822481603399877,
+    12.897011308157051
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c0_20261124_193648",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c1_20261124_193817"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 30,
+   "config": "combined: all three, blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 7,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 7,
+   "sym": 2400,
+   "dprime": [
+    3.7758746029345978,
+    5.825127399724016,
+    12.855215606488002
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c0_20261124_193648",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_15baud_c1_20261124_193817"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 60,
+   "config": "frozen (trx-nopre-2)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {},
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 72,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 69,
+   "sym": 2400,
+   "dprime": [
+    2.400666194066244,
+    3.755303840154736,
+    7.110171706942501
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c0_20261124_195448",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c1_20261124_195537"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 60,
+   "config": "baseline tracking only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 72,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 69,
+   "sym": 2400,
+   "dprime": [
+    2.417581851789101,
+    3.7756775837422683,
+    7.036146505641437
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c0_20261124_195448",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c1_20261124_195537"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 60,
+   "config": "gain adaptation only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 56,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 52,
+   "sym": 2400,
+   "dprime": [
+    2.3981961810113788,
+    3.7691685174734406,
+    7.168636116895997
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c0_20261124_195448",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c1_20261124_195537"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 60,
+   "config": "robust node selection only",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 83,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 81,
+   "sym": 2400,
+   "dprime": [
+    2.3134535764750814,
+    3.6038018396440936,
+    7.234372980868989
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c0_20261124_195448",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c1_20261124_195537"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 60,
+   "config": "combined: node + gain (chosen on dev)",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 65,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 63,
+   "sym": 2400,
+   "dprime": [
+    2.3104613385525115,
+    3.611615153115248,
+    7.276986179786416
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c0_20261124_195448",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c1_20261124_195537"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 60,
+   "config": "combined: all three parts",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 70,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 68,
+   "sym": 2400,
+   "dprime": [
+    2.3124083561746556,
+    3.6110499379823247,
+    7.137441761331752
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c0_20261124_195448",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c1_20261124_195537"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 60,
+   "config": "combined (chosen), blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 0,
+   "crc": 50,
+   "false": 0,
+   "pre": 59,
+   "code": 4800,
+   "info_err": 0,
+   "info": 2400,
+   "sym_err": 58,
+   "sym": 2400,
+   "dprime": [
+    2.319245821856107,
+    3.6476206417372437,
+    8.398037933785146
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c0_20261124_195448",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c1_20261124_195537"
+   ]
+  },
+  {
+   "condition": "extra body (Teensy, 24 Nov)",
+   "bit_rate": 60,
+   "config": "combined: all three, blind timing",
+   "oracle": false,
+   "block": "ablation",
+   "settings": {
+    "baseline": "rollmed",
+    "win": 2.0,
+    "levels": "adapt",
+    "alpha": 1.0,
+    "kappa": 0.12,
+    "node": "fixed",
+    "timing": "blind"
+   },
+   "frames": 50,
+   "per": 1,
+   "crc": 49,
+   "false": 0,
+   "pre": 67,
+   "code": 4800,
+   "info_err": 3,
+   "info": 2400,
+   "sym_err": 66,
+   "sym": 2400,
+   "dprime": [
+    2.315024177006937,
+    3.631726315531968,
+    8.12813488132686
+   ],
+   "recordings": [
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c0_20261124_195448",
+    "stent_trx_ankle_sitting_still_i2onp_1mA_ask4_30baud_c1_20261124_195537"
+   ]
+  }
+ ]
+}

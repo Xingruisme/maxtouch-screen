@@ -1,0 +1,160 @@
+[
+ {
+  "part": "frozen",
+  "kw": {},
+  "body": {
+   "frames": 250,
+   "per": 40,
+   "crc": 210,
+   "false": 0,
+   "pre": 1856,
+   "code": 24000,
+   "info_err": 919,
+   "info": 12000,
+   "sym_err": 1974,
+   "sym": 21600,
+   "dprime": [
+    4.153285810183568
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 0,
+   "crc": 200,
+   "false": 0,
+   "pre": 52,
+   "code": 19200,
+   "info_err": 0,
+   "info": 9600,
+   "sym_err": 50,
+   "sym": 14400,
+   "dprime": [
+    2.936602688404971,
+    4.248269223893004,
+    7.150817360078526
+   ]
+  }
+ },
+ {
+  "part": "blind timing",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "fixed"
+  },
+  "body": {
+   "frames": 250,
+   "per": 4,
+   "crc": 246,
+   "false": 0,
+   "pre": 99,
+   "code": 24000,
+   "info_err": 24,
+   "info": 12000,
+   "sym_err": 99,
+   "sym": 21600,
+   "dprime": [
+    5.204222273691598
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 0,
+   "crc": 200,
+   "false": 0,
+   "pre": 64,
+   "code": 19200,
+   "info_err": 0,
+   "info": 9600,
+   "sym_err": 64,
+   "sym": 14400,
+   "dprime": [
+    2.855121330648135,
+    4.377016865455892,
+    8.169268658059918
+   ]
+  }
+ },
+ {
+  "part": "blind timing",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "fixed",
+   "timing": "blind"
+  },
+  "body": {
+   "frames": 250,
+   "per": 5,
+   "crc": 245,
+   "false": 0,
+   "pre": 146,
+   "code": 24000,
+   "info_err": 40,
+   "info": 12000,
+   "sym_err": 138,
+   "sym": 21600,
+   "dprime": [
+    5.194932337765167
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 0,
+   "crc": 200,
+   "false": 0,
+   "pre": 72,
+   "code": 19200,
+   "info_err": 0,
+   "info": 9600,
+   "sym_err": 71,
+   "sym": 14400,
+   "dprime": [
+    2.794310033451498,
+    4.319850319405786,
+    8.628055121244488
+   ]
+  }
+ },
+ {
+  "part": "blind timing",
+  "kw": {
+   "levels": "adapt",
+   "kappa": 0.12,
+   "node": "smooth",
+   "timing": "blind"
+  },
+  "body": {
+   "frames": 250,
+   "per": 14,
+   "crc": 236,
+   "false": 0,
+   "pre": 426,
+   "code": 24000,
+   "info_err": 193,
+   "info": 12000,
+   "sym_err": 509,
+   "sym": 21600,
+   "dprime": [
+    0.18117810013296534
+   ]
+  },
+  "direct": {
+   "frames": 200,
+   "per": 0,
+   "crc": 200,
+   "false": 0,
+   "pre": 72,
+   "code": 19200,
+   "info_err": 0,
+   "info": 9600,
+   "sym_err": 72,
+   "sym": 14400,
+   "dprime": [
+    2.802756854797262,
+    4.312791685250916,
+    8.494436877544972
+   ]
+  }
+ }
+]
