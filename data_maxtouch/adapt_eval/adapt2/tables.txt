@@ -1,0 +1,151 @@
+== 0. the development recordings and their frames (frames sent = the denominator of every PER below)
+  session                      recordings    20   30   60   90   95  100  120  bit/s    frames
+  B1  through body                  2        50                                           50
+  B2  through body                  6             50   50   50                           150
+  B3  through body                  6             50   50   50                           150
+  D1  direct contact                4             50   50                                100
+  D2  direct contact                8             50   50   50             50            200
+  D3  direct contact                9                            50  250                 300
+  T1  through body (Teensy)         4             50   50                                100
+  through body 350 frames, direct contact 600 frames, together 950 (the Teensy session, 100 frames, is in no total)
+  excluded: every recording after 20261201_010000 and every label containing belly2finger
+
+== A. per condition and bit rate (all development sessions of the condition)
+
+  through body, 20 bit/s
+    frozen (trx-nopre-2)               PER   1/50   =  2.00 %  detected  50/50   raw  1.62 %  post-FEC  0.71 %  SER  3.25 %  CRC pass  98.0 %  goodput  4.08 of  4.17 bit/s
+    candidate (trx-adapt-1, locked)    PER   1/50   =  2.00 %  detected  50/50   raw  0.79 %  post-FEC  0.62 %  SER  1.25 %  CRC pass  98.0 %  goodput  4.08 of  4.17 bit/s
+    adapt-2 (start given)              PER   0/50   =  0.00 %  detected  50/50   raw  0.12 %  post-FEC  0.00 %  SER  0.25 %  CRC pass 100.0 %  goodput  4.17 of  4.17 bit/s
+    adapt-2, own acquisition           PER   0/50   =  0.00 %  detected  50/50   raw  0.12 %  post-FEC  0.00 %  SER  0.25 %  CRC pass 100.0 %  goodput  4.17 of  4.17 bit/s
+
+  through body, 30 bit/s
+    frozen (trx-nopre-2)               PER   9/100  =  9.00 %  detected 100/100  raw  4.12 %  post-FEC  3.19 %  SER  6.23 %  CRC pass  91.0 %  goodput  5.69 of  6.25 bit/s
+    candidate (trx-adapt-1, locked)    PER   3/100  =  3.00 %  detected 100/100  raw  0.94 %  post-FEC  0.62 %  SER  1.85 %  CRC pass  97.0 %  goodput  6.06 of  6.25 bit/s
+    adapt-2 (start given)              PER   0/100  =  0.00 %  detected 100/100  raw  0.24 %  post-FEC  0.00 %  SER  0.48 %  CRC pass 100.0 %  goodput  6.25 of  6.25 bit/s
+    adapt-2, own acquisition           PER   0/100  =  0.00 %  detected 100/100  raw  0.25 %  post-FEC  0.00 %  SER  0.50 %  CRC pass 100.0 %  goodput  6.25 of  6.25 bit/s
+
+  through body, 60 bit/s
+    frozen (trx-nopre-2)               PER  17/100  = 17.00 %  detected 100/100  raw  8.11 %  post-FEC  4.75 %  SER 14.17 %  CRC pass  83.0 %  goodput 10.38 of 12.50 bit/s
+    candidate (trx-adapt-1, locked)    PER   7/100  =  7.00 %  detected 100/100  raw  2.75 %  post-FEC  0.88 %  SER  5.40 %  CRC pass  93.0 %  goodput 11.62 of 12.50 bit/s
+    adapt-2 (start given)              PER   1/100  =  1.00 %  detected 100/100  raw  1.84 %  post-FEC  0.06 %  SER  3.58 %  CRC pass  99.0 %  goodput 12.38 of 12.50 bit/s
+    adapt-2, own acquisition           PER   0/100  =  0.00 %  detected 100/100  raw  1.76 %  post-FEC  0.00 %  SER  3.44 %  CRC pass 100.0 %  goodput 12.50 of 12.50 bit/s
+
+  through body, 90 bit/s
+    frozen (trx-nopre-2)               PER  16/100  = 16.00 %  detected 100/100  raw  9.10 %  post-FEC  4.79 %  SER 16.23 %  CRC pass  84.0 %  goodput 15.75 of 18.75 bit/s
+    candidate (trx-adapt-1, locked)    PER   4/100  =  4.00 %  detected 100/100  raw  4.70 %  post-FEC  0.46 %  SER  8.62 %  CRC pass  96.0 %  goodput 18.00 of 18.75 bit/s
+    adapt-2 (start given)              PER   3/100  =  3.00 %  detected 100/100  raw  4.46 %  post-FEC  0.42 %  SER  8.27 %  CRC pass  97.0 %  goodput 18.19 of 18.75 bit/s
+    adapt-2, own acquisition           PER   3/100  =  3.00 %  detected 100/100  raw  4.47 %  post-FEC  0.42 %  SER  8.35 %  CRC pass  97.0 %  goodput 18.19 of 18.75 bit/s
+
+  direct contact, 30 bit/s
+    frozen (trx-nopre-2)               PER   0/100  =  0.00 %  detected 100/100  raw  0.12 %  post-FEC  0.00 %  SER  0.25 %  CRC pass 100.0 %  goodput  6.25 of  6.25 bit/s
+    candidate (trx-adapt-1, locked)    PER   0/100  =  0.00 %  detected 100/100  raw  0.16 %  post-FEC  0.00 %  SER  0.33 %  CRC pass 100.0 %  goodput  6.25 of  6.25 bit/s
+    adapt-2 (start given)              PER   0/100  =  0.00 %  detected 100/100  raw  0.14 %  post-FEC  0.00 %  SER  0.27 %  CRC pass 100.0 %  goodput  6.25 of  6.25 bit/s
+    adapt-2, own acquisition           PER   0/100  =  0.00 %  detected 100/100  raw  0.12 %  post-FEC  0.00 %  SER  0.25 %  CRC pass 100.0 %  goodput  6.25 of  6.25 bit/s
+
+  direct contact, 60 bit/s
+    frozen (trx-nopre-2)               PER   1/100  =  1.00 %  detected 100/100  raw  1.08 %  post-FEC  0.06 %  SER  2.10 %  CRC pass  99.0 %  goodput 12.38 of 12.50 bit/s
+    candidate (trx-adapt-1, locked)    PER   0/100  =  0.00 %  detected 100/100  raw  1.11 %  post-FEC  0.00 %  SER  2.17 %  CRC pass 100.0 %  goodput 12.50 of 12.50 bit/s
+    adapt-2 (start given)              PER   0/100  =  0.00 %  detected 100/100  raw  1.07 %  post-FEC  0.00 %  SER  2.12 %  CRC pass 100.0 %  goodput 12.50 of 12.50 bit/s
+    adapt-2, own acquisition           PER   0/100  =  0.00 %  detected 100/100  raw  1.06 %  post-FEC  0.00 %  SER  2.10 %  CRC pass 100.0 %  goodput 12.50 of 12.50 bit/s
+
+  direct contact, 90 bit/s
+    frozen (trx-nopre-2)               PER   0/50   =  0.00 %  detected  50/50   raw  2.88 %  post-FEC  0.00 %  SER  5.25 %  CRC pass 100.0 %  goodput 18.75 of 18.75 bit/s
+    candidate (trx-adapt-1, locked)    PER   0/50   =  0.00 %  detected  50/50   raw  3.42 %  post-FEC  0.00 %  SER  6.17 %  CRC pass 100.0 %  goodput 18.75 of 18.75 bit/s
+    adapt-2 (start given)              PER   0/50   =  0.00 %  detected  50/50   raw  3.19 %  post-FEC  0.00 %  SER  5.92 %  CRC pass 100.0 %  goodput 18.75 of 18.75 bit/s
+    adapt-2, own acquisition           PER   0/50   =  0.00 %  detected  50/50   raw  3.27 %  post-FEC  0.00 %  SER  6.00 %  CRC pass 100.0 %  goodput 18.75 of 18.75 bit/s
+
+  direct contact, 95 bit/s
+    frozen (trx-nopre-2)               PER   0/50   =  0.00 %  detected  50/50   raw  3.46 %  post-FEC  0.00 %  SER  6.29 %  CRC pass 100.0 %  goodput 19.79 of 19.79 bit/s
+    candidate (trx-adapt-1, locked)    PER   0/50   =  0.00 %  detected  50/50   raw  3.81 %  post-FEC  0.00 %  SER  6.88 %  CRC pass 100.0 %  goodput 19.79 of 19.79 bit/s
+    adapt-2 (start given)              PER   0/50   =  0.00 %  detected  50/50   raw  3.75 %  post-FEC  0.00 %  SER  6.75 %  CRC pass 100.0 %  goodput 19.79 of 19.79 bit/s
+    adapt-2, own acquisition           PER   0/50   =  0.00 %  detected  50/50   raw  3.73 %  post-FEC  0.00 %  SER  6.79 %  CRC pass 100.0 %  goodput 19.79 of 19.79 bit/s
+
+  direct contact, 100 bit/s
+    frozen (trx-nopre-2)               PER   9/250  =  3.60 %  detected 250/250  raw  3.76 %  post-FEC  0.22 %  SER  6.89 %  CRC pass  96.4 %  goodput 20.08 of 20.83 bit/s
+    candidate (trx-adapt-1, locked)    PER   6/250  =  2.40 %  detected 250/250  raw  3.88 %  post-FEC  0.13 %  SER  7.10 %  CRC pass  97.6 %  goodput 20.33 of 20.83 bit/s
+    adapt-2 (start given)              PER   4/250  =  1.60 %  detected 250/250  raw  3.70 %  post-FEC  0.08 %  SER  6.77 %  CRC pass  98.4 %  goodput 20.50 of 20.83 bit/s
+    adapt-2, own acquisition           PER   3/250  =  1.20 %  detected 250/250  raw  3.69 %  post-FEC  0.04 %  SER  6.74 %  CRC pass  98.8 %  goodput 20.58 of 20.83 bit/s
+
+  direct contact, 120 bit/s
+    frozen (trx-nopre-2)               PER   7/50   = 14.00 %  detected  50/50   raw  6.81 %  post-FEC  1.12 %  SER 11.29 %  CRC pass  86.0 %  goodput 21.50 of 25.00 bit/s
+    candidate (trx-adapt-1, locked)    PER   7/50   = 14.00 %  detected  50/50   raw  6.81 %  post-FEC  0.92 %  SER 11.25 %  CRC pass  86.0 %  goodput 21.50 of 25.00 bit/s
+    adapt-2 (start given)              PER   6/50   = 12.00 %  detected  50/50   raw  7.04 %  post-FEC  1.21 %  SER 11.62 %  CRC pass  88.0 %  goodput 22.00 of 25.00 bit/s
+    adapt-2, own acquisition           PER   6/50   = 12.00 %  detected  50/50   raw  7.04 %  post-FEC  0.92 %  SER 11.79 %  CRC pass  88.0 %  goodput 22.00 of 25.00 bit/s
+
+  through body (Teensy), 30 bit/s
+    frozen (trx-nopre-2)               PER   0/50   =  0.00 %  detected  50/50   raw  0.10 %  post-FEC  0.00 %  SER  0.21 %  CRC pass 100.0 %  goodput  6.25 of  6.25 bit/s
+    candidate (trx-adapt-1, locked)    PER   0/50   =  0.00 %  detected  50/50   raw  0.15 %  post-FEC  0.00 %  SER  0.29 %  CRC pass 100.0 %  goodput  6.25 of  6.25 bit/s
+    adapt-2 (start given)              PER   0/50   =  0.00 %  detected  50/50   raw  0.12 %  post-FEC  0.00 %  SER  0.25 %  CRC pass 100.0 %  goodput  6.25 of  6.25 bit/s
+    adapt-2, own acquisition           PER   0/50   =  0.00 %  detected  50/50   raw  0.12 %  post-FEC  0.00 %  SER  0.25 %  CRC pass 100.0 %  goodput  6.25 of  6.25 bit/s
+
+  through body (Teensy), 60 bit/s
+    frozen (trx-nopre-2)               PER   0/50   =  0.00 %  detected  50/50   raw  1.50 %  post-FEC  0.00 %  SER  2.88 %  CRC pass 100.0 %  goodput 12.50 of 12.50 bit/s
+    candidate (trx-adapt-1, locked)    PER   1/50   =  2.00 %  detected  50/50   raw  1.40 %  post-FEC  0.12 %  SER  2.75 %  CRC pass  98.0 %  goodput 12.25 of 12.50 bit/s
+    adapt-2 (start given)              PER   0/50   =  0.00 %  detected  50/50   raw  1.25 %  post-FEC  0.00 %  SER  2.46 %  CRC pass 100.0 %  goodput 12.50 of 12.50 bit/s
+    adapt-2, own acquisition           PER   0/50   =  0.00 %  detected  50/50   raw  1.25 %  post-FEC  0.00 %  SER  2.46 %  CRC pass 100.0 %  goodput 12.50 of 12.50 bit/s
+
+== B. per session (all its bit rates), totals, and the worst session
+  frozen (trx-nopre-2)               B1  1/50  B2 32/150 B3 10/150 D1  0/100 D2  8/200 D3  9/300 T1  0/100
+                                     through body 43/350, direct 17/600, together 60/950;   worst session B2: PER 21.3 %, raw BER 9.35 %, post-FEC 6.60 %
+  candidate (trx-adapt-1, locked)    B1  1/50  B2  9/150 B3  5/150 D1  0/100 D2  7/200 D3  6/300 T1  1/100
+                                     through body 15/350, direct 13/600, together 28/950;   worst session B2: PER 6.0 %, raw BER 2.89 %, post-FEC 0.76 %
+  adapt-2 (start given)              B1  0/50  B2  2/150 B3  2/150 D1  0/100 D2  6/200 D3  4/300 T1  0/100
+                                     through body 4/350, direct 10/600, together 14/950;   worst session D2: PER 3.0 %, raw BER 2.88 %, post-FEC 0.30 %
+  adapt-2, own acquisition           B1  0/50  B2  1/150 B3  2/150 D1  0/100 D2  6/200 D3  3/300 T1  0/100
+                                     through body 3/350, direct 9/600, together 12/950;   worst session D2: PER 3.0 %, raw BER 2.89 %, post-FEC 0.23 %
+
+== B2. own acquisition, per recording
+  transmission found and frame offset accepted in 39 of 39 recordings; start of the first frame off by -0.12 .. +0.11 symbols (median -0.00); frames declared 1050, sent 1050, detected 1050, declared where none was sent 0 (of these passing the CRC: 0)
+  onsets tried before the accepted one (false alarms dropped by the CRC test): 0;  CRC passes at the accepted offset: [3, 4] of 4;  recordings where an offset that is not the same alignment a whole frame away also passed a CRC: 0
+
+== B3. wrong frames that passed the CRC, and abrupt changes declared (all 39 recordings)
+  frozen (trx-nopre-2)                                     wrong frames with CRC ok 0
+  candidate (trx-adapt-1, locked)                          wrong frames with CRC ok 0
+  adapt-2 (start given)                                    wrong frames with CRC ok 0   change points declared 1
+  adapt-2, own acquisition                                 wrong frames with CRC ok 0
+  no change points                                         wrong frames with CRC ok 0   change points declared 0
+  baseline: rolling median only                            wrong frames with CRC ok 0   change points declared 1
+  baseline: slow filter only                               wrong frames with CRC ok 0   change points declared 1
+  baseline: fast filter only                               wrong frames with CRC ok 0   change points declared 1
+  no uncertainty in the probabilities                      wrong frames with CRC ok 0   change points declared 1
+  node: 1 candidate                                        wrong frames with CRC ok 0   change points declared 1
+  scan times: raw, guard 1 ms                              wrong frames with CRC ok 0   change points declared 1
+  own acquisition, guard 1 ms                              wrong frames with CRC ok 0
+  scan times: regular grid, guard 1 ms (earlier default)   wrong frames with CRC ok 0   change points declared 1
+
+== C. one setting changed at a time, start given (packets wrong / frames per session; symbols wrong over the six sessions)
+  setting                                                        B1       B2       B3       D1       D2       D3       T1   body  direct  symbols wrong
+  frozen (trx-nopre-2)                                         1/50   32/150   10/150    0/100    8/200    9/300    0/100     43     17      3324
+  candidate (trx-adapt-1, locked)                              1/50    9/150    5/150    0/100    7/200    6/300    1/100     15     13      2347
+  adapt-2 (start given)                                        0/50    2/150    2/150    0/100    6/200    4/300    0/100      4     10      2108
+  adapt-2, own acquisition                                     0/50    1/150    2/150    0/100    6/200    3/300    0/100      3      9      2108
+  no change points                                             0/50    2/150    2/150    0/100    6/200    4/300    0/100      4     10      2105
+  baseline: rolling median only                                1/50    8/150    3/150    0/100    8/200    3/300    1/100     12     11      2265
+  baseline: slow filter only                                   0/50    7/150    2/150    0/100    6/200    4/300    0/100      9     10      2128
+  baseline: fast filter only                                   0/50    0/150    4/150    0/100   10/200    6/300    0/100      4     16      2175
+  no uncertainty in the probabilities                          0/50    7/150    4/150    0/100    5/200    4/300    0/100     11      9      2143
+  node: 1 candidate                                            0/50    2/150    3/150    0/100    6/200    4/300    0/100      5     10      2121
+  scan times: raw, guard 1 ms                                  0/50    1/150    1/150    0/100    5/200    3/300    0/100      2      8      1818
+  own acquisition, guard 1 ms                                  0/50    1/150    1/150    0/100    5/200    3/300    0/100      2      8      1817
+  scan times: regular grid, guard 1 ms (earlier default)       0/50    1/150    1/150    0/100    6/200   12/300    0/100      2     18      1883
+
+== D. leave-one-session-out: the adapt-2 setting (start given) with the fewest packet errors on the other sessions, applied to the one left out
+  B1: chosen 'scan times: raw, guard 1 ms' -> 0/50  (frozen 1, candidate 1, adapt-2 as set 0)
+  B2: chosen 'scan times: raw, guard 1 ms' -> 1/150  (frozen 32, candidate 9, adapt-2 as set 2)
+  B3: chosen 'scan times: raw, guard 1 ms' -> 1/150  (frozen 10, candidate 5, adapt-2 as set 2)
+  D1: chosen 'scan times: raw, guard 1 ms' -> 0/100  (frozen 0, candidate 0, adapt-2 as set 0)
+  D2: chosen 'scan times: raw, guard 1 ms' -> 5/200  (frozen 8, candidate 7, adapt-2 as set 6)
+  D3: chosen 'scan times: raw, guard 1 ms' -> 3/300  (frozen 9, candidate 6, adapt-2 as set 4)
+  all six sessions, each with a setting chosen without it: 10/950 packets wrong (adapt-2 as set: 14/950)
+
+== E. against the provisional targets (raw BER < 1 %, post-FEC BER < 0.1 %, PER < 1 %): adapt-2, own acquisition
+  through body     20 bit/s ( 50 frames, 50 detected): raw  0.12 % ok   post-FEC  0.00 % (0/2400 bits) ok   PER  0.00 % (0) ok
+  through body     30 bit/s (100 frames, 100 detected): raw  0.25 % ok   post-FEC  0.00 % (0/4800 bits) ok   PER  0.00 % (0) ok
+  through body     60 bit/s (100 frames, 100 detected): raw  1.76 % NO   post-FEC  0.00 % (0/4800 bits) ok   PER  0.00 % (0) ok
+  through body     90 bit/s (100 frames, 100 detected): raw  4.47 % NO   post-FEC  0.42 % (20/4800 bits) NO   PER  3.00 % (3) NO
+  direct contact   30 bit/s (100 frames, 100 detected): raw  0.12 % ok   post-FEC  0.00 % (0/4800 bits) ok   PER  0.00 % (0) ok
+  direct contact   60 bit/s (100 frames, 100 detected): raw  1.06 % NO   post-FEC  0.00 % (0/4800 bits) ok   PER  0.00 % (0) ok
+  direct contact   90 bit/s ( 50 frames, 50 detected): raw  3.27 % NO   post-FEC  0.00 % (0/2400 bits) ok   PER  0.00 % (0) ok
+  direct contact   95 bit/s ( 50 frames, 50 detected): raw  3.73 % NO   post-FEC  0.00 % (0/2400 bits) ok   PER  0.00 % (0) ok
+  direct contact  100 bit/s (250 frames, 250 detected): raw  3.69 % NO   post-FEC  0.04 % (5/12000 bits) ok   PER  1.20 % (3) NO
+  direct contact  120 bit/s ( 50 frames, 50 detected): raw  7.04 % NO   post-FEC  0.92 % (22/2400 bits) NO   PER 12.00 % (6) NO
