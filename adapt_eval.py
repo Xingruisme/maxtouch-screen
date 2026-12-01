@@ -113,7 +113,7 @@ def load(d):
     t, X = z["t"].astype(float), z["X"].astype(float)
     sq = np.load(os.path.join(d, "tx_seq.npz"))
     keys = [str(k) for k in sq["keys"]]
-    I2O.use(bool(set(keys) & set(I2O.KEYS)))
+    I2O.select(keys)                            # the recording's frame type: info length and CRC (i2o_np8: 38 bits, CRC-8)
     lad = np.asarray(MF.ladder(meta), float)
     M = len(lad)
     per = 2 if M == 4 else 1
