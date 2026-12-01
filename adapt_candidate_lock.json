@@ -1,0 +1,424 @@
+{
+ "what": "Locked candidate decoder for 4-ASK frames without preamble under moving body-touchscreen coupling. Locked before any further evaluation; not the decoder of any reported result; the BER tools keep using the frozen decoder.",
+ "locked_at": "2026-12-01",
+ "decoder": {
+  "file": "decode_trx_adapt.py",
+  "version": "trx-adapt-1",
+  "sha256": "ea42811225b2f2263b6d125d1fe5786c134b261b619e54b423b1943fa6212563",
+  "git_commit": "533a3939131148837ccd2ec51b1a90d80d789114",
+  "status": "locked candidate (FROZEN = False)"
+ },
+ "config": {
+  "baseline": "rollmed",
+  "win": 2.0,
+  "levels": "adapt",
+  "alpha": 1.0,
+  "kappa": 0.12,
+  "node": "fixed",
+  "timing": "blind"
+ },
+ "config_in_words": "baseline: rolling median over 2 s of each node's signed readings (ten strongest nodes by scan-to-scan power); levels: one gain per frame by maximum likelihood x the calibrated ladder, no smoothing over frames (alpha 1), amplitude-noise parameter kappa 0.12; node: best quality in the first frame, kept; timing: blind symbol phase, +-1 symbol slip settled by the CRC",
+ "constants": {
+  "guard_ms": 2.0,
+  "quiet_nodes_for_own_noise": 10,
+  "gain_search_step_db": 0.25,
+  "gain_search_span_db": 4.0,
+  "baseline_candidates": "up to 10 nodes with scan-to-scan power within 20 dB of the strongest",
+  "window_after_frame_symbols": 2.5,
+  "blind_phase_step_ms": 0.25,
+  "blind_phase_memory_per_frame": 0.8,
+  "symbol_slips_tried": [
+   0,
+   -1,
+   1
+  ],
+  "min_scans_for_gain": 8,
+  "unused_by_candidate": {
+   "gate": 0.0,
+   "hyst": 1.0,
+   "fuse_db": 6.0,
+   "fuse_max": 4
+  }
+ },
+ "frozen_reference": {
+  "file": "decode_trx_nopre2.py",
+  "version": "trx-nopre-2",
+  "rules_sha": "baeac5b50c53"
+ },
+ "inputs": {
+  "receiver_side": [
+   "scans (t, X)",
+   "the stretch recorded before the receiver prompted for the transmission (t < meta['t_prompt'])"
+  ],
+  "given_by_protocol": [
+   "symbol period",
+   "frame layout and frame type of the schedule",
+   "calibrated ladder plan['ladder_db']",
+   "start of the transmission meta['t_first'] to within about a symbol period"
+  ],
+  "never": [
+   "transmitted info bits",
+   "transmitted code bits",
+   "transmitted levels / states",
+   "the frozen decoder's timing, node list or feature"
+  ]
+ },
+ "timing": {
+  "per_frame_window": "from 2 s before the frame's nominal start to 2.5 symbol periods after its nominal end; nothing later (decoding delay 2.5 symbol periods: 167 ms at 15 symbols/s, 56 ms at 45)",
+  "from_earlier_frames": [
+   "the node chosen in the first frame",
+   "symbol-phase evidence, weight 0.8 per frame",
+   "the symbol slip that last gave a passing CRC"
+  ],
+  "start_time": "meta['t_first']. In the two-laptop set-up the recording tool finds it by correlating the recording with the known transmitted sequence, so it is not receiver-side in these tests; a real link would take it from its trigger or the carrier onset.",
+  "start_time_tolerance_measured": "evaluation recordings of 2026-11-30, start moved by -2 .. +2 symbol periods: results unchanged (within one packet) from -1.5 to +1.0; at -2.0 and from +1.5 every frame fails its CRC (no wrong frame accepted)",
+  "start_time_tolerance_table": [
+   {
+    "offset_symbols": -2.0,
+    "condition": "through body",
+    "per": [
+     50,
+     50,
+     50
+    ]
+   },
+   {
+    "offset_symbols": -2.0,
+    "condition": "direct contact",
+    "per": [
+     50,
+     50,
+     50
+    ]
+   },
+   {
+    "offset_symbols": -1.5,
+    "condition": "through body",
+    "per": [
+     3,
+     5,
+     1
+    ]
+   },
+   {
+    "offset_symbols": -1.5,
+    "condition": "direct contact",
+    "per": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "offset_symbols": -1.0,
+    "condition": "through body",
+    "per": [
+     3,
+     6,
+     1
+    ]
+   },
+   {
+    "offset_symbols": -1.0,
+    "condition": "direct contact",
+    "per": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "offset_symbols": -0.5,
+    "condition": "through body",
+    "per": [
+     3,
+     6,
+     1
+    ]
+   },
+   {
+    "offset_symbols": -0.5,
+    "condition": "direct contact",
+    "per": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "offset_symbols": 0.0,
+    "condition": "through body",
+    "per": [
+     3,
+     5,
+     1
+    ]
+   },
+   {
+    "offset_symbols": 0.0,
+    "condition": "direct contact",
+    "per": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "offset_symbols": 0.5,
+    "condition": "through body",
+    "per": [
+     3,
+     5,
+     1
+    ]
+   },
+   {
+    "offset_symbols": 0.5,
+    "condition": "direct contact",
+    "per": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "offset_symbols": 1.0,
+    "condition": "through body",
+    "per": [
+     3,
+     6,
+     1
+    ]
+   },
+   {
+    "offset_symbols": 1.0,
+    "condition": "direct contact",
+    "per": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "offset_symbols": 1.5,
+    "condition": "through body",
+    "per": [
+     50,
+     50,
+     50
+    ]
+   },
+   {
+    "offset_symbols": 1.5,
+    "condition": "direct contact",
+    "per": [
+     50,
+     50,
+     50
+    ]
+   },
+   {
+    "offset_symbols": 2.0,
+    "condition": "through body",
+    "per": [
+     50,
+     50,
+     50
+    ]
+   },
+   {
+    "offset_symbols": 2.0,
+    "condition": "direct contact",
+    "per": [
+     50,
+     50,
+     50
+    ]
+   }
+  ],
+  "clock": "no clock-offset term (eps = 0): the symbol phase must move slowly against one frame; the phase evidence follows it with weight 0.8 per frame",
+  "other_assumptions": [
+   "the ladder has an OFF level (the rolling median needs the readings of OFF symbols at its centre): 4-ASK and OOK, not 2-ASK",
+   "the levels of a frame are used about equally (start value of the gain search only)"
+  ]
+ },
+ "evidence_before_lock": {
+  "note": "First evaluation, 2026-11-30 (adapt_eval.py eval; data_maxtouch/adapt_eval/eval.json). This configuration was NOT the one chosen on the development recordings (that was node + gain: through body 27/150). It was a pre-declared row whose blind-timing variant was added after the first evaluation run. The evaluation recordings had been inspected before the decoder was written. It therefore counts as seen on, not confirmed by, those recordings.",
+  "through_body": {
+   "frozen": {
+    "30": {
+     "per": "6/50",
+     "crc_pass": 0.88,
+     "raw_ber": 0.0627,
+     "post_fec_ber": 0.0492,
+     "ser": 0.0875,
+     "dprime": [
+      3.07,
+      4.46,
+      5.24
+     ],
+     "false_crc": 0
+    },
+    "60": {
+     "per": "13/50",
+     "crc_pass": 0.74,
+     "raw_ber": 0.1092,
+     "post_fec_ber": 0.0754,
+     "ser": 0.1854,
+     "dprime": [
+      1.61,
+      2.61,
+      3.97
+     ],
+     "false_crc": 0
+    },
+    "90": {
+     "per": "13/50",
+     "crc_pass": 0.74,
+     "raw_ber": 0.1087,
+     "post_fec_ber": 0.0733,
+     "ser": 0.1954,
+     "dprime": [
+      1.47,
+      2.48,
+      4.11
+     ],
+     "false_crc": 0
+    }
+   },
+   "candidate": {
+    "30": {
+     "per": "3/50",
+     "crc_pass": 0.94,
+     "raw_ber": 0.0146,
+     "post_fec_ber": 0.0125,
+     "ser": 0.0288,
+     "dprime": [
+      3.47,
+      5.15,
+      7.45
+     ],
+     "false_crc": 0
+    },
+    "60": {
+     "per": "5/50",
+     "crc_pass": 0.9,
+     "raw_ber": 0.0285,
+     "post_fec_ber": 0.0071,
+     "ser": 0.0554,
+     "dprime": [
+      2.07,
+      3.51,
+      6.25
+     ],
+     "false_crc": 0
+    },
+    "90": {
+     "per": "1/50",
+     "crc_pass": 0.98,
+     "raw_ber": 0.0435,
+     "post_fec_ber": 0.0033,
+     "ser": 0.0792,
+     "dprime": [
+      1.66,
+      2.73,
+      4.82
+     ],
+     "false_crc": 0
+    }
+   }
+  },
+  "direct_contact": {
+   "frozen": {
+    "30": {
+     "per": "0/50",
+     "crc_pass": 1.0,
+     "raw_ber": 0.0015,
+     "post_fec_ber": 0.0,
+     "ser": 0.0029,
+     "dprime": [
+      3.7,
+      5.83,
+      8.98
+     ],
+     "false_crc": 0
+    },
+    "60": {
+     "per": "1/50",
+     "crc_pass": 0.98,
+     "raw_ber": 0.0129,
+     "post_fec_ber": 0.0013,
+     "ser": 0.0254,
+     "dprime": [
+      2.35,
+      3.95,
+      7.02
+     ],
+     "false_crc": 0
+    },
+    "90": {
+     "per": "0/50",
+     "crc_pass": 1.0,
+     "raw_ber": 0.0288,
+     "post_fec_ber": 0.0,
+     "ser": 0.0525,
+     "dprime": [
+      1.83,
+      2.81,
+      5.38
+     ],
+     "false_crc": 0
+    }
+   },
+   "candidate": {
+    "30": {
+     "per": "0/50",
+     "crc_pass": 1.0,
+     "raw_ber": 0.0017,
+     "post_fec_ber": 0.0,
+     "ser": 0.0037,
+     "dprime": [
+      3.59,
+      5.79,
+      11.74
+     ],
+     "false_crc": 0
+    },
+    "60": {
+     "per": "0/50",
+     "crc_pass": 1.0,
+     "raw_ber": 0.011,
+     "post_fec_ber": 0.0,
+     "ser": 0.0208,
+     "dprime": [
+      2.34,
+      4.01,
+      6.16
+     ],
+     "false_crc": 0
+    },
+    "90": {
+     "per": "0/50",
+     "crc_pass": 1.0,
+     "raw_ber": 0.0342,
+     "post_fec_ber": 0.0,
+     "ser": 0.0617,
+     "dprime": [
+      1.78,
+      2.69,
+      4.69
+     ],
+     "false_crc": 0
+    }
+   }
+  }
+ },
+ "rules": [
+  "No parameter of the candidate is changed and no other configuration is selected after any new recording has been looked at.",
+  "New recordings are evaluated with adapt_compare.py only: it has no settings, refuses a decoder file that differs from this lock, and appends every run to data_maxtouch/adapt_eval/locked_evaluations.jsonl.",
+  "A change to the decoder is a new version in a new file with a new lock.",
+  "Transmitter, protocol, ladder, FEC, CRC and the tools' current checks are unchanged by any of this.",
+  "The transmitter circuit is marked bench-only: further through-body recordings need a safety-validated and approved set-up (user, 2026-12-01)."
+ ],
+ "comparison_tool": "adapt_compare.py"
+}

@@ -1,0 +1,666 @@
+{
+ "time": "20261201_000802",
+ "lock": "trx-adapt-1 ea42811225b2 (commit 533a393913)",
+ "note": "tool test on the recordings of the first evaluation (already used, not new data)",
+ "recordings": [
+  {
+   "dir": "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c0_20261130_215851",
+   "already_used": "eval direct",
+   "condition": "DRCT",
+   "bit_rate": 30,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 6,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 6,
+    "sym": 1200,
+    "dprime": [
+     3.78406620629902,
+     6.119316396820362,
+     7.791313982788939
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 5,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 5,
+    "sym": 1200,
+    "dprime": [
+     3.6783994950903103,
+     6.177908528387367,
+     11.560859581827406
+    ]
+   },
+   "frozen_matches_decoder": true
+  },
+  {
+   "dir": "stent_trx_direct_ask4_battery_sweep_ask4_15baud_c1_20261130_220033",
+   "already_used": "eval direct",
+   "condition": "DRCT",
+   "bit_rate": 30,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 1,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 1,
+    "sym": 1200,
+    "dprime": [
+     3.6272326939285677,
+     5.608891129167164,
+     11.26813831189972
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 3,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 4,
+    "sym": 1200,
+    "dprime": [
+     3.520805202695857,
+     5.483298301366821,
+     11.918348216030113
+    ]
+   },
+   "frozen_matches_decoder": true
+  },
+  {
+   "dir": "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c0_20261130_220143",
+   "already_used": "eval direct",
+   "condition": "DRCT",
+   "bit_rate": 60,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 23,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 22,
+    "sym": 1200,
+    "dprime": [
+     2.3193371650604644,
+     4.019839010823928,
+     7.331992355372382
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 20,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 19,
+    "sym": 1200,
+    "dprime": [
+     2.344306914883119,
+     4.025550461418713,
+     7.218991844805528
+    ]
+   },
+   "frozen_matches_decoder": true
+  },
+  {
+   "dir": "stent_trx_direct_ask4_battery_sweep_ask4_30baud_c1_20261130_220253",
+   "already_used": "eval direct",
+   "condition": "DRCT",
+   "bit_rate": 60,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 1,
+    "crc": 24,
+    "false": 0,
+    "pre": 39,
+    "code": 2400,
+    "info_err": 3,
+    "info": 1200,
+    "sym_err": 39,
+    "sym": 1200,
+    "dprime": [
+     2.383410968395601,
+     3.8804118500454527,
+     6.761154087661003
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 33,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 31,
+    "sym": 1200,
+    "dprime": [
+     2.3395991424714673,
+     4.036754191292587,
+     5.562605579129104
+    ]
+   },
+   "frozen_matches_decoder": true
+  },
+  {
+   "dir": "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c0_20261130_220349",
+   "already_used": "eval direct",
+   "condition": "DRCT",
+   "bit_rate": 90,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 78,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 70,
+    "sym": 1200,
+    "dprime": [
+     1.8122453628041648,
+     2.91978322470715,
+     5.4740574626935175
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 81,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 74,
+    "sym": 1200,
+    "dprime": [
+     1.7480080454302283,
+     2.7458871661164053,
+     5.430439836937036
+    ]
+   },
+   "frozen_matches_decoder": true
+  },
+  {
+   "dir": "stent_trx_direct_ask4_battery_sweep_ask4_45baud_c1_20261130_220446",
+   "already_used": "eval direct",
+   "condition": "DRCT",
+   "bit_rate": 90,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 60,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 56,
+    "sym": 1200,
+    "dprime": [
+     1.8556583512155254,
+     2.709320004331779,
+     5.299942121471545
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 83,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 74,
+    "sym": 1200,
+    "dprime": [
+     1.8149134491098449,
+     2.7048803657177434,
+     4.371129132320167
+    ]
+   },
+   "frozen_matches_decoder": true
+  },
+  {
+   "dir": "stent_trx_chest2finger_ask4_15baud_c0_20261130_224300",
+   "already_used": "eval body",
+   "condition": "chest",
+   "bit_rate": 30,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 2,
+    "crc": 23,
+    "false": 0,
+    "pre": 61,
+    "code": 2400,
+    "info_err": 24,
+    "info": 1200,
+    "sym_err": 36,
+    "sym": 1200,
+    "dprime": [
+     3.35676095184327,
+     5.3141371391804615,
+     10.579281743992283
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 7,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 7,
+    "sym": 1200,
+    "dprime": [
+     3.5601234775254422,
+     5.582306035361579,
+     11.102467991062996
+    ]
+   },
+   "frozen_matches_decoder": true
+  },
+  {
+   "dir": "stent_trx_chest2finger_ask4_15baud_c1_20261130_224440",
+   "already_used": "eval body",
+   "condition": "chest",
+   "bit_rate": 30,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 4,
+    "crc": 21,
+    "false": 0,
+    "pre": 240,
+    "code": 2400,
+    "info_err": 94,
+    "info": 1200,
+    "sym_err": 174,
+    "sym": 1200,
+    "dprime": [
+     2.8612414945829485,
+     3.8822961029166425,
+     3.6264121778894136
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 3,
+    "crc": 22,
+    "false": 0,
+    "pre": 63,
+    "code": 2400,
+    "info_err": 30,
+    "info": 1200,
+    "sym_err": 62,
+    "sym": 1200,
+    "dprime": [
+     3.3921868207900823,
+     4.8161868578108455,
+     5.872757385973649
+    ]
+   },
+   "frozen_matches_decoder": true
+  },
+  {
+   "dir": "stent_trx_chest2finger_ask4_30baud_c0_20261130_224550",
+   "already_used": "eval body",
+   "condition": "chest",
+   "bit_rate": 60,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 4,
+    "crc": 21,
+    "false": 0,
+    "pre": 242,
+    "code": 2400,
+    "info_err": 94,
+    "info": 1200,
+    "sym_err": 181,
+    "sym": 1200,
+    "dprime": [
+     2.033066979123217,
+     3.2813095079905867,
+     6.787998695185959
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 1,
+    "crc": 24,
+    "false": 0,
+    "pre": 40,
+    "code": 2400,
+    "info_err": 2,
+    "info": 1200,
+    "sym_err": 39,
+    "sym": 1200,
+    "dprime": [
+     2.1582404491123737,
+     3.6495680292479276,
+     6.689647317462088
+    ]
+   },
+   "frozen_matches_decoder": true
+  },
+  {
+   "dir": "stent_trx_chest2finger_ask4_30baud_c1_20261130_224700",
+   "already_used": "eval body",
+   "condition": "chest",
+   "bit_rate": 60,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 9,
+    "crc": 16,
+    "false": 0,
+    "pre": 282,
+    "code": 2400,
+    "info_err": 87,
+    "info": 1200,
+    "sym_err": 264,
+    "sym": 1200,
+    "dprime": [
+     1.3937434368181332,
+     2.298705709211396,
+     3.0715066635326753
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 4,
+    "crc": 21,
+    "false": 0,
+    "pre": 97,
+    "code": 2400,
+    "info_err": 15,
+    "info": 1200,
+    "sym_err": 94,
+    "sym": 1200,
+    "dprime": [
+     1.9928911885771072,
+     3.375198308105296,
+     5.912253238244442
+    ]
+   },
+   "frozen_matches_decoder": true
+  },
+  {
+   "dir": "stent_trx_chest2finger_ask4_45baud_c0_20261130_224756",
+   "already_used": "eval body",
+   "condition": "chest",
+   "bit_rate": 90,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 3,
+    "crc": 22,
+    "false": 0,
+    "pre": 222,
+    "code": 2400,
+    "info_err": 51,
+    "info": 1200,
+    "sym_err": 178,
+    "sym": 1200,
+    "dprime": [
+     1.4115737246554043,
+     2.466010350597939,
+     4.276137206272218
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 0,
+    "crc": 25,
+    "false": 0,
+    "pre": 98,
+    "code": 2400,
+    "info_err": 0,
+    "info": 1200,
+    "sym_err": 88,
+    "sym": 1200,
+    "dprime": [
+     1.6685006788801404,
+     2.795785670721527,
+     5.152179224329296
+    ]
+   },
+   "frozen_matches_decoder": true
+  },
+  {
+   "dir": "stent_trx_chest2finger_ask4_45baud_c1_20261130_224853",
+   "already_used": "eval body",
+   "condition": "chest",
+   "bit_rate": 90,
+   "mod": "ask4",
+   "frozen": {
+    "frames": 25,
+    "per": 10,
+    "crc": 15,
+    "false": 0,
+    "pre": 300,
+    "code": 2400,
+    "info_err": 125,
+    "info": 1200,
+    "sym_err": 291,
+    "sym": 1200,
+    "dprime": [
+     1.536223755053322,
+     2.503375430673157,
+     3.955281713875348
+    ]
+   },
+   "candidate": {
+    "frames": 25,
+    "per": 1,
+    "crc": 24,
+    "false": 0,
+    "pre": 111,
+    "code": 2400,
+    "info_err": 8,
+    "info": 1200,
+    "sym_err": 102,
+    "sym": 1200,
+    "dprime": [
+     1.6461291731261642,
+     2.6815599318415275,
+     4.536446621229859
+    ]
+   },
+   "frozen_matches_decoder": true
+  }
+ ],
+ "pooled": [
+  {
+   "group": "ask4 30 bit/s (4 recordings)",
+   "decoder": "frozen",
+   "frames": 100,
+   "per": 6,
+   "crc": 94,
+   "false": 0,
+   "pre": 308,
+   "code": 9600,
+   "info_err": 118,
+   "info": 4800,
+   "sym_err": 217,
+   "sym": 4800,
+   "dprime": [
+    3.3583647130482928,
+    5.069957163149166,
+    6.448902235992222
+   ]
+  },
+  {
+   "group": "ask4 30 bit/s (4 recordings)",
+   "decoder": "candidate",
+   "frames": 100,
+   "per": 3,
+   "crc": 97,
+   "false": 0,
+   "pre": 78,
+   "code": 9600,
+   "info_err": 30,
+   "info": 4800,
+   "sym_err": 78,
+   "sym": 4800,
+   "dprime": [
+    3.526518023289748,
+    5.437266329642561,
+    8.921462312277047
+   ]
+  },
+  {
+   "group": "ask4 60 bit/s (4 recordings)",
+   "decoder": "frozen",
+   "frames": 100,
+   "per": 14,
+   "crc": 86,
+   "false": 0,
+   "pre": 586,
+   "code": 9600,
+   "info_err": 184,
+   "info": 4800,
+   "sym_err": 506,
+   "sym": 4800,
+   "dprime": [
+    1.9159016599302894,
+    3.140158010390151,
+    4.981180344590653
+   ]
+  },
+  {
+   "group": "ask4 60 bit/s (4 recordings)",
+   "decoder": "candidate",
+   "frames": 100,
+   "per": 5,
+   "crc": 95,
+   "false": 0,
+   "pre": 190,
+   "code": 9600,
+   "info_err": 17,
+   "info": 4800,
+   "sym_err": 183,
+   "sym": 4800,
+   "dprime": [
+    2.1770934955997063,
+    3.7298890599156285,
+    6.1305384972717
+   ]
+  },
+  {
+   "group": "ask4 90 bit/s (4 recordings)",
+   "decoder": "frozen",
+   "frames": 100,
+   "per": 13,
+   "crc": 87,
+   "false": 0,
+   "pre": 660,
+   "code": 9600,
+   "info_err": 176,
+   "info": 4800,
+   "sym_err": 595,
+   "sym": 4800,
+   "dprime": [
+    1.6330578578301123,
+    2.634860454029355,
+    4.6244328097583205
+   ]
+  },
+  {
+   "group": "ask4 90 bit/s (4 recordings)",
+   "decoder": "candidate",
+   "frames": 100,
+   "per": 1,
+   "crc": 99,
+   "false": 0,
+   "pre": 373,
+   "code": 9600,
+   "info_err": 8,
+   "info": 4800,
+   "sym_err": 338,
+   "sym": 4800,
+   "dprime": [
+    1.7160749669370032,
+    2.7097285786790373,
+    4.729765095872179
+   ]
+  },
+  {
+   "group": "all recordings",
+   "decoder": "frozen",
+   "frames": 300,
+   "per": 33,
+   "crc": 267,
+   "false": 0,
+   "pre": 1554,
+   "code": 28800,
+   "info_err": 478,
+   "info": 14400,
+   "sym_err": 1318,
+   "sym": 14400,
+   "dprime": [
+    2.00853892199797,
+    3.214439846891646,
+    5.187471379636392
+   ]
+  },
+  {
+   "group": "all recordings",
+   "decoder": "candidate",
+   "frames": 300,
+   "per": 9,
+   "crc": 291,
+   "false": 0,
+   "pre": 641,
+   "code": 28800,
+   "info_err": 55,
+   "info": 14400,
+   "sym_err": 599,
+   "sym": 14400,
+   "dprime": [
+    2.173483561656205,
+    3.4887912938999497,
+    5.994475449426068
+   ]
+  }
+ ],
+ "skipped": []
+}
