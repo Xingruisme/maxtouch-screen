@@ -107,13 +107,13 @@ def main():
             else:
                 ax.plot(x, y, **kw)
             if not a.no_values:                        # the plotted number above each point, stacked per series;
-                for xi, yi, r in zip(x, y, s["rows"]):  # ink text, box edge in the series colour = which line it is
+                for xi, yi, r in zip(x, y, s["rows"]):  # text in the line's colour = which line it is
                     txt = "0 %" if yi == 0 else f"{yi:.2f} %" if yi < 10 else f"{yi:.1f} %"
                     if k == "per":
                         txt = f"{int(float(r[e]))}/{int(float(r[n]))} ({yi:.0f} %)"
-                    ax.annotate(txt, (xi, yi), xytext=(0, 12 + 17 * j), textcoords="offset points", ha="center",
-                                va="bottom", fontsize=8, color=INK, annotation_clip=False, zorder=4,
-                                bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=s["color"], lw=1.2))
+                    ax.annotate(txt, (xi, yi), xytext=(0, 8 + 13 * j), textcoords="offset points", ha="center",
+                                va="bottom", fontsize=8.5, color=s["color"], fontweight="bold",
+                                annotation_clip=False, zorder=4)     # plain text in the line's colour, no box
         ax.set_title(title, color=INK, fontsize=11, loc="left")
         ax.set_xlabel("bit rate [bit/s]")
         ax.set_ylabel("%")
