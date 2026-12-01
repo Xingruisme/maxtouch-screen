@@ -56,6 +56,19 @@ Rate-2/3 layouts (2026-12-01, asked for by the user; two more SEPARATE frame typ
                     34 info bits x 2 = 68 code bits = 68 symbols (34 four-level symbols), no preamble
   - The same header, payload and CRC as i2o_r23_c8 at rate 1/2 (the code of i2o / i2o_np with n_info = 34), so that
     the two differ in the code rate only. Compared offline with frame_compare.py.
+  i2o_r12_c8_il:    i2o_r12_c8 with BIT INTERLEAVING (2026-12-01, asked for by the user; a SEPARATE frame type so that
+                    it can be compared with i2o_r12_c8, chosen with --send i2o_r12_c8_il)
+  - Everything as i2o_r12_c8 (fields, CRC-8, code, 68 code bits = 34 four-level symbols, no preamble); the only change
+    is the ORDER of the 68 code bits on air: stent_fec.Fec(interleave="rand"), the fixed pseudo-random permutation of
+    trx_psk_node (seed 0x5EED + 68), applied after the convolutional code and undone before the Viterbi decoder - the
+    paper's "convolution coding -> bit filling & interleaving" / "bit reordering -> Viterbi decoding". Random, not
+    the 16-column block: trx_psk_node found that a block's regular spacing can line up with a periodic disturbance.
+  - Same seed -> the same info bits as an i2o_r12_c8 session, frame for frame (only the air order differs), so the
+    two sessions compare directly. Every decoder takes its code bits through make_fec (encode / decode), so the frozen
+    trx-nopre-2 and adapt-1 / adapt-2 de-interleave without any change.
+  - Offline estimate before building it (on the i2o_np chest sessions, reliability transplant): PER changed by about
+    one frame either way - the failed frames there had 11-58 wrong code bits of 96 (whole-frame losses), not short
+    bursts. The recording is the real test.
 
 Nothing in trx_psk_node or in the frozen decoders is edited. register() adds the frames to trx_psk_link_v2's tables in
 this process and wraps three lookups (make_fec, decode_trx_tablet.frame_layout, build_seq) so that the frozen
@@ -118,6 +131,7 @@ class I2ONoPreFec(I2OFec):
 KEY_P4C4 = "i2o_r23_p4c4"                       # 4-state preamble | 30 info bits (CRC-4) -> 46 code bits
 KEY_R23C8 = "i2o_r23_c8"                        # 34 info bits (CRC-8) -> 52 code bits, no preamble
 KEY_R12C8 = "i2o_r12_c8"                        # the same 34 info bits at rate 1/2 -> 68 code bits, no preamble
+KEY_R12C8_IL = "i2o_r12_c8_il"                  # i2o_r12_c8 with its 68 code bits interleaved (fixed random permutation)
 PRE4 = np.array([1, 1, 0, 1], np.uint8)         # air states: 4-ASK MAX then OFF (full scale, then the off level);
 #                                                 OOK / FSK on on off on
 HDR334 = (("src", 3), ("type", 3), ("frame_no", 4))
@@ -132,6 +146,10 @@ LAYOUTS = {
                     label="i2o rate-2/3 frame without preamble: 34 info bits (CRC-8) -> 52 code bits, conv K=4 punctured"),
     KEY_R12C8: dict(fields=HDR334 + (("payload", 16), ("crc", 8)), sync=NO_SYNC, n_air=68, crc=(8, CRC8_POLY, CRC8_INIT),
                     label="i2o rate-1/2 frame without preamble: 34 info bits (CRC-8) -> 68 code bits, conv K=4"),
+    KEY_R12C8_IL: dict(fields=HDR334 + (("payload", 16), ("crc", 8)), sync=NO_SYNC, n_air=68,
+                       crc=(8, CRC8_POLY, CRC8_INIT), interleave="rand",
+                       label="i2o rate-1/2 frame without preamble, bits interleaved: 34 info bits (CRC-8) -> 68 code "
+                             "bits, conv K=4, random interleaver"),
 }
 KEYS = tuple(LAYOUTS)
 LEGACY = (KEY, KEY_NP)                          # 48 info bits, CRC-16 of stent_fec: what use(True) always meant
@@ -160,7 +178,8 @@ class LayoutFec(F.Fec):
     own n_air), body state = code bit, the layout's sync states uncoded in front"""
 
     def __init__(self, key, quant=None):
-        super().__init__(kind="cc4", n_info=n_info(key), n_air=n_code(key), interleave=False, quant=quant)
+        super().__init__(kind="cc4", n_info=n_info(key), n_air=n_code(key),
+                         interleave=LAYOUTS[key].get("interleave", False), quant=quant)
         self.sync = LAYOUTS[key]["sync"]
         self.nsync = len(self.sync)
 
@@ -286,7 +305,8 @@ def _build(send, rounds, seed, k):
 
 def register():
     for key, lay in LAYOUTS.items():
-        TV2.ENCODINGS[key] = (dict(kind="cc4", n_info=n_info(key), interleave=False), False, lay["label"])
+        TV2.ENCODINGS[key] = (dict(kind="cc4", n_info=n_info(key), interleave=lay.get("interleave", False)), False,
+                              lay["label"])
         TV2.DECODERS[key] = (key, None, lay["label"])
     TV2.make_fec = _mk
     TV2.build_seq = _build
@@ -347,8 +367,10 @@ def describe(key=KEY):
         return f"i2o short frame without preamble: {body}; {nc} symbols (no sync, nothing uncoded, CRC-8)"
     pre = f"preamble {ns} ({''.join(map(str, LAYOUTS[key]['sync']))}, uncoded) | " if ns else ""
     rate = "1/2" if nc == 2 * ni else "2/3"
+    il = LAYOUTS[key].get("interleave")
     return (f"i2o rate-{rate} frame: {pre}{body} (code rate {ni}/{nc} = {ni / nc:.2f}); {ns + nc} symbols"
-            + ("" if ns else " (no preamble)"))
+            + ("" if ns else " (no preamble)")
+            + (f"; code bits INTERLEAVED ({'random' if il == 'rand' else il} permutation)" if il else ""))
 
 
 
@@ -398,6 +420,20 @@ if __name__ == "__main__":
         print("  noiseless decode:", T.decode_frame(key, d, uu), " noisy:", T.decode_frame(key, d + rng.normal(0, 0.6, n_code(key)), uu))
         seq = TV2.build_seq([key], 50, 1027, 15)
         assert seq["u"].shape == (50, n_info(key)) and F.crc_ok(seq["u"]).all() and len(seq["phase"]) == 50 * TV2.air_len(key)
+    # interleaved twin: same info bits for the same seed, same code bits in another order, decodes back
+    select([KEY_R12C8])
+    s0, c0 = TV2.build_seq([KEY_R12C8], 50, 1027, 15), T.code_bits(KEY_R12C8, pack(5, 2, 9, 0xABCD, KEY_R12C8))[0]
+    select([KEY_R12C8_IL])
+    print(describe(KEY_R12C8_IL))
+    s1, c1 = TV2.build_seq([KEY_R12C8_IL], 50, 1027, 15), T.code_bits(KEY_R12C8_IL, pack(5, 2, 9, 0xABCD, KEY_R12C8_IL))[0]
+    perm = LayoutFec(KEY_R12C8_IL).perm
+    assert np.array_equal(s0["u"], s1["u"]) and not np.array_equal(s0["phase"], s1["phase"])
+    assert perm is not None and np.array_equal(c1, c0[perm])
+    uu = pack(5, 2, 9, 0xABCD, KEY_R12C8_IL)
+    d = T.code_soft(KEY_R12C8_IL, 2.0 * (np.cumsum(LayoutFec(KEY_R12C8_IL).frame(uu), 1)[0] % 2) - 1)
+    assert T.decode_frame(KEY_R12C8_IL, d, uu)[2][KEY_R12C8_IL]["info_err"] == 0
+    print("  same info bits as i2o_r12_c8 for the same seed, code bits = i2o_r12_c8's in the interleaver's order, "
+          "noiseless decode 0 errors")
     select([KEY_NP])
     assert TV2.N_INFO == N_INFO and F.crc_ok is _crc16_ok and unpack(u)["crc_ok"]
     print("back to i2o_np: 48 info bits, CRC-16")

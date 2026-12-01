@@ -119,7 +119,8 @@ COLORS = {SCHEMES[0][1]: "#2a78d6", SCHEMES[1][1]: "#1baf7a", SCHEMES[2][1]: "#8
           SCHEMES[6][1]: "#eb6834", BLIND2["ook"]: "#1baf7a", BLIND2["ask2"]: "#8e5bd0",
           BLIND2["ask4"]: "#eb6834"}            # fixed per on-air scheme, never cycled; baseline rows are drawn dashed
 COLORS.update({n: A2B.COLOR for n in A2B.LABEL.values()})       # adapt-2 rows: their own colour
-FRAMES = (I2O.KEY_NP, I2O.KEY_NP8, I2O.KEY_P4C4, I2O.KEY_R23C8, I2O.KEY_R12C8, I2O.KEY, "cc4", "none_full")
+FRAMES = (I2O.KEY_NP, I2O.KEY_NP8, I2O.KEY_P4C4, I2O.KEY_R23C8, I2O.KEY_R12C8, I2O.KEY_R12C8_IL, I2O.KEY, "cc4",
+          "none_full")
 IGNORE_SYNC = False                             # analyse --ignore-sync
 DECODER = "frozen"                              # frozen | adapt2 | both: adapt2_ber.py (experimental, own acquisition) as
 #                                                 further rows for 4-ASK frames without preamble; msp_trx_ber --decoder
@@ -943,6 +944,8 @@ def main():
                          "preamble; i2o_r23_p4c4 = rate 2/3, preamble 4 + header 3|3|4, payload 16, CRC-4: 50 symbols; "
                          "i2o_r23_c8 = rate 2/3, header 3|3|4, payload 16, CRC-8, no preamble: 52 symbols; "
                          "i2o_r12_c8 = the same 34 info bits at rate 1/2: 68 symbols; "
+                         "i2o_r12_c8_il = i2o_r12_c8 with its code bits interleaved (fixed random permutation), "
+                         "same info bits for the same seed - compare it with an i2o_r12_c8 session; "
                          "i2o = i2o_np behind a 32-symbol sync word, 128 symbols; cc4 = the 256-symbol i2i "
                          "frame of trx_psk_node: SYNC64 + 96 info bits)")
     ap.add_argument("--ignore-sync", action="store_true",

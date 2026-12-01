@@ -13,7 +13,9 @@ rate-1/2 K=4 code: 34 info bits -> 68 code bits = 34 four-level symbols, no prea
 the i2o frame without preamble: 48 info bits, CRC-16, 96 symbols - every recording made with it is analysed as
 before; i2o_np8 = the short layout of 2026-12-01, header 3 | 3 | 4, payload 20, CRC-8: 38 info bits, 76
 symbols, no preamble; i2o_r23_p4c4 / i2o_r23_c8 = the rate-2/3 layouts of 2026-12-01, payload 16: preamble 4 + CRC-4,
-50 symbols / CRC-8 without preamble, 52 symbols; i2o = i2o_np with its 32-symbol sync; cc4 = the 256-symbol i2i frame), frame order and info bits
+50 symbols / CRC-8 without preamble, 52 symbols; i2o_r12_c8_il = i2o_r12_c8 with BIT INTERLEAVING (fixed random
+permutation of the 68 code bits, the same info bits for the same seed; compare an i2o_r12_c8_il session with an
+i2o_r12_c8 one); i2o = i2o_np with its 32-symbol sync; cc4 = the 256-symbol i2i frame), frame order and info bits
 (trx_psk_link_v2.build_seq, --seed), chunks, schedule words, recording (stent_trx_ber.one_run), run folders, decoders
 (frozen, unchanged) and the PER / BER tables are those of ask_trx_ber.py; nothing in the older tools is edited.
 DECODERS (--decoder, 4-ASK frames without preamble): 'frozen' = trx-nopre-2 only, the reference, with the start of
@@ -705,7 +707,7 @@ def main():
                     help="4-ASK frames without preamble: frozen = trx-nopre-2 only (the reference; start given by the "
                          "tool); adapt2 = decode_trx_adapt2 with its own acquisition (experimental, not locked); both "
                          "(default) = the frozen rows as always plus the adapt-2 rows and its synchronisation report")
-    ap.add_argument("--send", default=I2O.KEY_R12C8, help="frame type: i2o_r12_c8 (DEFAULT since 2026-12-01: header 3|3|4, payload 16, CRC-8, rate 1/2, 68 symbols = 34 in 4-ASK, no preamble), i2o_np (the default before: 48 info bits, CRC-16, 96 symbols), i2o_np8 (short: header 3|3|4, CRC-8, 76 symbols), i2o_r23_p4c4 (rate 2/3, preamble 4, payload 16, CRC-4, 50 symbols), i2o_r23_c8 (rate 2/3, payload 16, CRC-8, 52 symbols), i2o, cc4")
+    ap.add_argument("--send", default=I2O.KEY_R12C8, help="frame type: i2o_r12_c8 (DEFAULT since 2026-12-01: header 3|3|4, payload 16, CRC-8, rate 1/2, 68 symbols = 34 in 4-ASK, no preamble), i2o_np (the default before: 48 info bits, CRC-16, 96 symbols), i2o_np8 (short: header 3|3|4, CRC-8, 76 symbols), i2o_r23_p4c4 (rate 2/3, preamble 4, payload 16, CRC-4, 50 symbols), i2o_r23_c8 (rate 2/3, payload 16, CRC-8, 52 symbols), i2o_r12_c8_il (i2o_r12_c8 with its code bits interleaved, same info bits for the same seed: compare with an i2o_r12_c8 session), i2o, cc4")
     ap.add_argument("--ignore-sync", action="store_true", help="analyse: decode frames with a sync as if it had not been sent")
     ap.add_argument("--baseline-nopre1", action="store_true",
                     help="run / rx / analyse / synth: also decode with the earlier blind decoder trx-nopre-1 (baseline "
