@@ -4,7 +4,7 @@ Two (or more) BER sessions side by side - e.g. the same frame without and with b
 (--send i2o_r12_c8 vs --send i2o_r12_c8_il, 2026-12-01). Reads each session's summary.csv (no re-decoding) and draws
 one figure, a column per measure against bit rate, a line per session:
 
-  PER (packet error rate, frames lost or wrong / frames sent) with its 95 % Wilson interval
+  PER (packet error rate, frames lost or wrong / frames sent), as measured (--interval adds the 95 % Wilson interval)
   BER before FEC (code-bit errors / code bits of the frames received)
   BER after FEC (info-bit errors / info bits of the frames received)
 
@@ -61,6 +61,8 @@ def main():
     ap.add_argument("--scheme", default="ask4", choices=tuple(SCHEME_PREFIX))
     ap.add_argument("--decoder", default="frozen", choices=("frozen", "adapt2", "both"),
                     help="frozen = trx-nopre-2 rows (default); adapt2 = the experimental decoder's rows; both")
+    ap.add_argument("--interval", action="store_true",
+                    help="draw the 95 %% Wilson interval on the PER (off by default: the measured PER only)")
     ap.add_argument("--out", default=None)
     ap.add_argument("--title", default=None)
     a = ap.parse_args()
@@ -93,11 +95,11 @@ def main():
     for ax, (title, k, lo, hi, e, n) in zip(axs, panels):
         for j, s in enumerate(series):
             x = np.array([num(r, "bit_rate") for r in s["rows"]])
-            x = x + (j - (nser - 1) / 2) * 0.9                 # small dodge so the intervals do not overlap
+            x = x + (j - (nser - 1) / 2) * 0.9                 # small sideways offset: equal values stay visible
             y = np.array([100 * num(r, k) for r in s["rows"]])
             kw = dict(color=s["color"], lw=2, marker="o", ms=7, mec="white", mew=1.5, ls="--" if s["dashed"] else "-",
                       label=s["label"], zorder=3)
-            if lo:
+            if lo and a.interval:
                 ylo = np.array([100 * num(r, lo) for r in s["rows"]])
                 yhi = np.array([100 * num(r, hi) for r in s["rows"]])
                 ax.errorbar(x, y, yerr=[y - ylo, yhi - y], capsize=3, elinewidth=1.2, **kw)
