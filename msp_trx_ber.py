@@ -93,6 +93,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -732,6 +733,10 @@ def main():
     ap.add_argument("--gap", type=float, default=30.0, help="--auto: seconds between recordings (both laptops)")
     MTX.add_hw_args(ap)
     a = ap.parse_args()
+    if a.label and re.search(r"[^\w.-]", a.label):     # a '/' in the label made the file name a missing folder
+        clean = re.sub(r"[^\w.-]+", "_", a.label)
+        print(f"--label {a.label!r} -> {clean!r} (only letters, digits, _ . - go into file names)")
+        a.label = clean
     A.BASELINE = a.baseline_nopre1
     A.DECODER = a.decoder
     a.schemes = [m.strip() for m in a.schemes.split(",") if m.strip()]

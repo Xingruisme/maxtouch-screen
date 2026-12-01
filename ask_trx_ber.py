@@ -73,6 +73,7 @@ import datetime
 import glob
 import json
 import os
+import re
 import shutil
 import signal
 import sys
@@ -976,6 +977,10 @@ def main():
                     help="--auto: seconds between the end of one recording and the start of the next (both laptops)")
     STX.add_hw_args(ap)
     a = ap.parse_args()
+    if a.label and re.search(r"[^\w.-]", a.label):     # a '/' in the label made the file name a missing folder
+        clean = re.sub(r"[^\w.-]+", "_", a.label)
+        print(f"--label {a.label!r} -> {clean!r} (only letters, digits, _ . - go into file names)")
+        a.label = clean
     global IGNORE_SYNC, BASELINE
     BASELINE = a.baseline_nopre1
     a.schemes = [m.strip() for m in a.schemes.split(",") if m.strip()]
