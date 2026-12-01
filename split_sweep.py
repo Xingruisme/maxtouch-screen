@@ -117,8 +117,7 @@ def tx(a):
         if a.current_ma is None:
             raise SystemExit("--current-ma is required for a person-connected sweep (IEC 60601-1 check at every "
                              "carrier); --phantom if nobody is connected")
-        sys.path.append(os.path.join(HERE, "..", "screen-bloodflow-core-main"))
-        import phone_body_sweep as PS           # the existing IEC 60601-1 check
+        import iec_current as PS                # the existing IEC 60601-1 check
         PS.check_current(freqs, a.current_ma)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     dev, info = STX.open_configured(a)

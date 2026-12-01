@@ -145,8 +145,7 @@ def need_current(a):
                               note=BENCH)
     print(f"current, for the record: at most {I_SHORT[0]:.2f} mApp at MAX into a short circuit (ladder model"
           + (f"; declared --current-ma {declared:g}" if declared is not None else "") + f") - {BENCH}")
-    sys.path.append(os.path.join(HERE, "..", "screen-bloodflow-core-main"))
-    import phone_body_sweep as PS
+    import iec_current as PS                    # the check of phone_body_sweep.py, kept in this repository
     PS.check_current([a.carrier] + ([a.fsk_zero] if "fsk" in a.schemes else []), a.current_ma)
 
 

@@ -257,8 +257,7 @@ def analyse(dirs, out, extra=None, title=None):
 def run(a):
     if a.current_ma is None:
         raise SystemExit("--current-ma is required (IEC 60601-1 check of every tone)")
-    sys.path.append(os.path.join(HERE, "..", "screen-bloodflow-core-main"))
-    import phone_body_sweep as PS                                   # the existing IEC 60601-1 check
+    import iec_current as PS                                        # the existing IEC 60601-1 check
     PS.check_current(sorted(set(a.tones)), a.current_ma)
     runs = plan_all(a)
     show_plan(a, runs)

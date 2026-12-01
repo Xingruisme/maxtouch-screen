@@ -336,8 +336,7 @@ def confirm_bench(a):
         return
     if a.current_ma is None:
         raise SystemExit("--bench-tx needs --current-ma (the current network setting, checked and logged)")
-    sys.path.append(str(HERE.parent / "screen-bloodflow-core-main"))
-    import phone_body_sweep as PS                                   # the existing IEC 60601-1 check
+    import iec_current as PS                                        # the existing IEC 60601-1 check
     PS.check_current([a.carrier] + ([a.fsk_zero] if a.mod == "fsk" else []), a.current_ma)
     print("\n*** BENCH TX MODE: the AD9833 WILL transmit one frame per touch. ***\n"
           "Only for the electrically reviewed phantom set-up. NO person may be connected to the RX/TX electrodes or the "

@@ -321,8 +321,7 @@ def resolve_ladder(a, need=True):
 def need_current(a):
     if a.current_ma is None:
         raise SystemExit("--current-ma is required (IEC 60601-1 check; the full ASK level = this setting)")
-    sys.path.append(os.path.join(HERE, "..", "screen-bloodflow-core-main"))
-    import phone_body_sweep as PS                                   # the existing IEC 60601-1 check
+    import iec_current as PS                                        # the existing IEC 60601-1 check
     PS.check_current([a.carrier], a.current_ma)
 
 
