@@ -110,7 +110,7 @@ def main():
         ax.set_ylabel("%")
         ax.set_xticks(rates)
         ax.set_xticklabels([f"{r:g}" for r in rates])
-        ax.set_ylim(bottom=0)
+        ax.set_ylim(0, 100)                             # percent axis: always the full 0-100 % (user, 2026-12-01)
         ax.grid(axis="y", color=GRID, lw=0.8)
         ax.set_axisbelow(True)
     axs[0].legend(frameon=False, loc="upper left", fontsize=9)
