@@ -78,7 +78,7 @@ def main():
             rr = sorted([r for r in rows if decoder_of(r["scheme"]) == dec], key=lambda r: num(r, "bit_rate"))
             if rr:
                 lab = name + (f" ({'adapt-2' if dec == 'adapt2' else 'frozen'})" if a.decoder == "both" else "")
-                series.append(dict(label=lab, color=COLORS[i], dashed=dec == "adapt2", rows=rr, session=path,
+                series.append(dict(label=lab, color=COLORS[i], dashed=dec == "adapt2" and a.decoder == "both", rows=rr, session=path,
                                    frame=rr[0]["frame"], decoder=dec))
 
     import matplotlib
