@@ -8,11 +8,20 @@ node -> 220 Ohm -> 3A, VREF -> 4A, DA -> 10 uF -> E+. The switch bytes and their
 before (0x01 max, 0x02 mid, 0x04 min, 0x08 zero, 0x00 = every switch open = receive), so the firmware is unchanged.
 
 THE SAME FRAMES AND THE SAME TEST AS BEFORE: this is ask_trx_ber.py (and through it stent_trx_ber.py) with another
-transmitter behind it. Frames (--send, default i2o_np = the i2o frame without preamble: 48 info bits, rate-1/2 K=4
-code, 96 symbols; i2o = with its 32-symbol sync; cc4 = the 256-symbol i2i frame), frame order and info bits
+transmitter behind it. Frames (--send; DEFAULT SINCE 2026-12-01 i2o_r12_c8 = header 3 | 3 | 4, payload 16, CRC-8,
+rate-1/2 K=4 code: 34 info bits -> 68 code bits = 34 four-level symbols, no preamble; i2o_np = the default before,
+the i2o frame without preamble: 48 info bits, CRC-16, 96 symbols - every recording made with it is analysed as
+before; i2o_np8 = the short layout of 2026-12-01, header 3 | 3 | 4, payload 20, CRC-8: 38 info bits, 76
+symbols, no preamble; i2o_r23_p4c4 / i2o_r23_c8 = the rate-2/3 layouts of 2026-12-01, payload 16: preamble 4 + CRC-4,
+50 symbols / CRC-8 without preamble, 52 symbols; i2o = i2o_np with its 32-symbol sync; cc4 = the 256-symbol i2i frame), frame order and info bits
 (trx_psk_link_v2.build_seq, --seed), chunks, schedule words, recording (stent_trx_ber.one_run), run folders, decoders
 (frozen, unchanged) and the PER / BER tables are those of ask_trx_ber.py; nothing in the older tools is edited.
-Frames without preamble (i2o_np, the default) are decoded by the frozen blind decoder trx-nopre-2
+DECODERS (--decoder, 4-ASK frames without preamble): 'frozen' = trx-nopre-2 only, the reference, with the start of
+the transmission found by the tool from the known sequence; 'adapt2' = decode_trx_adapt2 (experimental, NOT locked)
+with its own acquisition - onset, symbol phase, frame offset by CRC, frame count, nothing about the start given
+(adapt2_ber.py); 'both' (default) = the frozen rows as always plus the adapt-2 rows and a synchronisation block that
+lists sync failures (frames not found) apart from demodulation errors (frames found but wrong).
+Frames without preamble (the default) are decoded by the frozen blind decoder trx-nopre-2
 (decode_trx_nopre2.py, since 2026-11-29; ask_trx_ber.py checks its hash and writes decoder + hash into the run's
 meta.json, result_nopre2.json and the session summary). --baseline-nopre1 adds the earlier blind decoder
 (trx-nopre-1) as extra rows: on this board it loses every OOK frame, because 'off' (switch on VREF, carrier still
@@ -245,7 +254,7 @@ def analyse(dirs, out, extra=None, title=None):
 def payload_bits(key):
     """payload bits of one frame: i2o / i2o_np 20 (of 48 info bits: header 12 + payload 20 + CRC 16); the 256-symbol
     i2i frame cc4 60 (of 96); any other frame: its info bits without the CRC-16"""
-    return dict(I2O.FIELDS)["payload"] if key in I2O.KEYS else 60 if key == "cc4" else TV2.N_INFO - 16
+    return dict(I2O.fields(key))["payload"] if key in I2O.KEYS else 60 if key == "cc4" else TV2.N_INFO - 16
 
 
 _SUMMARISE, _REPORT = A.summarise, A.report
@@ -692,7 +701,11 @@ def main():
                                         "holds no levels file)")
     ap.add_argument("--scope-vpp", help="levels: oscilloscope readings MAX,MID,MIN,OFF [Vpp] for the record, e.g. "
                                         "1.8,1.2,0.64,0 (compared with the receive pin's values)")
-    ap.add_argument("--send", default=I2O.KEY_NP, help="frame type: i2o_np (default, no preamble, 96 symbols), i2o, cc4")
+    ap.add_argument("--decoder", choices=("frozen", "adapt2", "both"), default="both",
+                    help="4-ASK frames without preamble: frozen = trx-nopre-2 only (the reference; start given by the "
+                         "tool); adapt2 = decode_trx_adapt2 with its own acquisition (experimental, not locked); both "
+                         "(default) = the frozen rows as always plus the adapt-2 rows and its synchronisation report")
+    ap.add_argument("--send", default=I2O.KEY_R12C8, help="frame type: i2o_r12_c8 (DEFAULT since 2026-12-01: header 3|3|4, payload 16, CRC-8, rate 1/2, 68 symbols = 34 in 4-ASK, no preamble), i2o_np (the default before: 48 info bits, CRC-16, 96 symbols), i2o_np8 (short: header 3|3|4, CRC-8, 76 symbols), i2o_r23_p4c4 (rate 2/3, preamble 4, payload 16, CRC-4, 50 symbols), i2o_r23_c8 (rate 2/3, payload 16, CRC-8, 52 symbols), i2o, cc4")
     ap.add_argument("--ignore-sync", action="store_true", help="analyse: decode frames with a sync as if it had not been sent")
     ap.add_argument("--baseline-nopre1", action="store_true",
                     help="run / rx / analyse / synth: also decode with the earlier blind decoder trx-nopre-1 (baseline "
@@ -718,6 +731,7 @@ def main():
     MTX.add_hw_args(ap)
     a = ap.parse_args()
     A.BASELINE = a.baseline_nopre1
+    A.DECODER = a.decoder
     a.schemes = [m.strip() for m in a.schemes.split(",") if m.strip()]
     if not a.schemes or any(m not in MODS for m in a.schemes):
         raise SystemExit(f"--schemes: choose from {','.join(MODS)}")

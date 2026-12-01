@@ -112,12 +112,17 @@ BLIND = {m: n for m, n in SCHEMES[4:]}          # trx-nopre-1 (decode_trx_nopre)
 BLIND2 = dict(ook="OOK, nopre-2 blind decoder", ask2="2-ASK, nopre-2 blind decoder",
               ask4="4-ASK, nopre-2 blind decoder")                  # no preamble (or sync ignored): decode_trx_nopre2
 SCHEMES = SCHEMES + tuple(BLIND2.items())
+import adapt2_ber as A2B                        # noqa: E402  (imports the decoder only when it is asked for)
+SCHEMES = SCHEMES + tuple(A2B.LABEL.items())
 COLORS = {SCHEMES[0][1]: "#2a78d6", SCHEMES[1][1]: "#1baf7a", SCHEMES[2][1]: "#8e5bd0",
           SCHEMES[3][1]: "#eb6834", SCHEMES[4][1]: "#1baf7a", SCHEMES[5][1]: "#8e5bd0",
           SCHEMES[6][1]: "#eb6834", BLIND2["ook"]: "#1baf7a", BLIND2["ask2"]: "#8e5bd0",
           BLIND2["ask4"]: "#eb6834"}            # fixed per on-air scheme, never cycled; baseline rows are drawn dashed
-FRAMES = (I2O.KEY_NP, I2O.KEY, "cc4", "none_full")
+COLORS.update({n: A2B.COLOR for n in A2B.LABEL.values()})       # adapt-2 rows: their own colour
+FRAMES = (I2O.KEY_NP, I2O.KEY_NP8, I2O.KEY_P4C4, I2O.KEY_R23C8, I2O.KEY_R12C8, I2O.KEY, "cc4", "none_full")
 IGNORE_SYNC = False                             # analyse --ignore-sync
+DECODER = "frozen"                              # frozen | adapt2 | both: adapt2_ber.py (experimental, own acquisition) as
+#                                                 further rows for 4-ASK frames without preamble; msp_trx_ber --decoder
 BASELINE = False                                # --baseline-nopre1: trx-nopre-1 as well, wherever trx-nopre-2 decodes
 AS_RULES = dict(ook="ook", ask2="ook", ask4="fsk4")   # receiver rule set each run is decoded with
 
@@ -419,13 +424,21 @@ def decode(d):
     meta = json.load(open(os.path.join(d, "meta.json")))
     mod = meta["modulation"]
     run_keys = [str(k) for k in np.load(os.path.join(d, "tx_seq.npz"))["keys"]]
-    no_sync = [T.frame_layout(k)[0] == 0 for k in run_keys]
+    no_sync = [T.frame_layout(k)[0] == 0 or I2O.blind_only(k) for k in run_keys]    # blind_only: a 4-state preamble is
+    #                                             no reference for the sync-based decoders; the blind one skips it
     if mod in BLIND2 and (IGNORE_SYNC or any(no_sync)):
         if not IGNORE_SYNC and not all(no_sync):
             raise SystemExit(f"{d}: frames with and without preamble in one recording")
-        out = [(BLIND2[mod], decode_nopre2(d))]
+        out = [] if (DECODER == "adapt2" and mod in A2B.LABEL) else [(BLIND2[mod], decode_nopre2(d))]
         if BASELINE:
             out.append((BLIND[mod], decode_as(d, AS_RULES[mod], "nopre")))
+        if DECODER in ("adapt2", "both") and mod in A2B.LABEL:
+            try:
+                out.append((A2B.LABEL[mod], A2B.decode_run(d)))
+            except Exception as e:                                  # noqa: BLE001  (experimental: never costs the frozen rows)
+                print(f"** adapt-2 failed on {os.path.basename(os.path.normpath(d))}: {type(e).__name__}: {e}")
+                if not out:
+                    out = [(BLIND2[mod], decode_nopre2(d))]
     elif mod == "ook":
         out = [(SCHEMES[0][1], decode_as(d, "ook", "tablet")), (SCHEMES[1][1], decode_as(d, "ook", "mfsk"))]
     elif mod == "ask2":
@@ -453,7 +466,7 @@ def collect(dirs):
                              symbol_errors=r.get("symbol_errors"), symbols=r.get("symbols_decoded"),
                              state_errors=r.get("state_errors"), state_symbols=r.get("state_symbols"),
                              frames_sent=len(keys_sent), frames_decoded=len(r.get("frames", [])),
-                             decoder=r.get("decoder"), rules_sha=r.get("rules_sha"),
+                             decoder=r.get("decoder"), rules_sha=r.get("rules_sha"), sync=r.get("sync"),
                              ladder_db=meta["plan"].get("ladder_db"), levels_file=meta["plan"].get("levels_file")))
             for f in r.get("frames", []):
                 dd = f["decoders"][f["frame"]]
@@ -574,7 +587,8 @@ def write(out, rows, runs, summ, extra):
             w = csv.DictWriter(f, fieldnames=list(data[0])); w.writeheader(); w.writerows(data)
     json.dump(dict(extra, mfsk_decoder=MF.VERSION, mfsk_rules_sha=MF.RULES_SHA, tablet_decoder=T.VERSION,
                    tablet_rules_sha=T.RULES_SHA, nopre_decoder=NP.VERSION, nopre_rules_sha=NP.RULES_SHA,
-                   **decoder_stamp(), baseline_nopre1=BASELINE,
+                   **decoder_stamp(), baseline_nopre1=BASELINE, decoder_choice=DECODER,
+                   **(A2B.stamp() if DECODER != "frozen" else {}),
                    sync_ignored=IGNORE_SYNC, runs=runs, summary=summ),
               open(os.path.join(out, "summary.json"), "w"), indent=1, default=float)
     pct = lambda e, n: "-" if not n else f"0/{n}" if e == 0 else f"{e}/{n} = {100 * e / n:.2g} %"
@@ -612,6 +626,8 @@ def analyse(dirs, out, extra=None, title=None):
     write(out, rows or [dict(note="no decoded frames")], runs, summ, extra or {})
     plot(summ, os.path.join(out, "ask2_vs_ask4"), title or f"OOK vs 2-ASK vs 4-ASK, maXTouch tablet - {os.path.basename(out)}")
     report(summ)
+    for line in A2B.sync_lines(runs):
+        print(line)
     if any(s["scheme"] in BLIND2.values() for s in summ):
         print(f"blind decoder: {N2.VERSION} (frozen {N2.FROZEN_AT}, hash {N2.RULES_SHA})"
               + (f"; baseline rows 'blind level decoder': {NP.VERSION} (hash {NP.RULES_SHA})" if BASELINE else
@@ -864,12 +880,14 @@ def rx_only(a):
 
 
 def frame_mode(keys):
-    """one session = one frame type: i2o with or without preamble (48 info bits) or the trx frames (96)"""
+    """one session = one frame type: i2o with or without preamble (48 info bits), the short i2o_np8 (38 info bits,
+    CRC-8) or the trx frames (96)"""
     keys = set(keys)
     if keys & set(I2O.KEYS) and len(keys) > 1:
         raise SystemExit(f"one frame type per session / analysis: got {sorted(keys)} (the i2o frames have 48 info bits, "
-                         "the trx frames 96; with and without preamble need different decoders) - do them separately")
-    I2O.use(bool(keys & set(I2O.KEYS)))
+                         "the newer layouts 30-38, the trx frames 96; with and without preamble need different decoders) - do them "
+                         "separately")
+    I2O.select(keys)
 
 
 def frame_note(keys):
@@ -921,7 +939,11 @@ def main():
     ap.add_argument("--ladder-db", help="override: 4 levels [dB], full first, e.g. 0,-7,-17,-40 (off)")
     ap.add_argument("--send", default=I2O.KEY_NP,
                     help="frame type (default i2o_np = the i2o frame without preamble: 48 info bits, rate-1/2 K=4 code, "
-                         "96 symbols; i2o = the same behind a 32-symbol sync word, 128 symbols; cc4 = the 256-symbol i2i "
+                         "96 symbols; i2o_np8 = short layout, header 3|3|4, payload 20, CRC-8: 38 info bits, 76 symbols, no "
+                         "preamble; i2o_r23_p4c4 = rate 2/3, preamble 4 + header 3|3|4, payload 16, CRC-4: 50 symbols; "
+                         "i2o_r23_c8 = rate 2/3, header 3|3|4, payload 16, CRC-8, no preamble: 52 symbols; "
+                         "i2o_r12_c8 = the same 34 info bits at rate 1/2: 68 symbols; "
+                         "i2o = i2o_np behind a 32-symbol sync word, 128 symbols; cc4 = the 256-symbol i2i "
                          "frame of trx_psk_node: SYNC64 + 96 info bits)")
     ap.add_argument("--ignore-sync", action="store_true",
                     help="analyse: decode frames that have a sync word as if it had not been sent (blind decoder)")
