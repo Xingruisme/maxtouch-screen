@@ -37,6 +37,21 @@ def decoder_of(scheme):
 
 
 def load(path, scheme, decoder):
+    """one session folder, or several joined by '+' (e.g. the same frame at 30-90 and at 100-120 bit/s): their rows
+    together; a bit rate that is in two of them stops it (no silent averaging)"""
+    if "+" in path:
+        rows = [dict(r, _session=os.path.basename(os.path.normpath(p))) for p in path.split("+")
+                for r in load(p, scheme, decoder)]
+        frames = sorted({r["frame"] for r in rows})
+        if len(frames) > 1:
+            raise SystemExit(f"{path}: more than one frame type {frames}")
+        seen = {}
+        for r in rows:
+            key = (r["scheme"], r["bit_rate"])
+            if key in seen:
+                raise SystemExit(f"{path}: {r['bit_rate']} bit/s is in {seen[key]} and {r['_session']}")
+            seen[key] = r["_session"]
+        return rows
     f = os.path.join(path, "summary.csv")
     if not os.path.exists(f):
         raise SystemExit(f"{path}: no summary.csv (analyse the session first)")
@@ -57,7 +72,8 @@ def num(r, k):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("sessions", nargs="+", help='NAME=session folder (askber_...), 2-4 of them')
+    ap.add_argument("sessions", nargs="+", help="NAME=session folder (askber_...), 1-4 of them; folders joined by '+' "
+                                                "are one line (the same frame at other bit rates)")
     ap.add_argument("--scheme", default="ask4", choices=tuple(SCHEME_PREFIX))
     ap.add_argument("--decoder", default="frozen", choices=("frozen", "adapt2", "both"),
                     help="frozen = trx-nopre-2 rows (default); adapt2 = the experimental decoder's rows; both")
@@ -67,8 +83,8 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--title", default=None)
     a = ap.parse_args()
-    if not 2 <= len(a.sessions) <= 4:
-        raise SystemExit("give 2-4 sessions")
+    if not 1 <= len(a.sessions) <= 4:
+        raise SystemExit("give 1-4 sessions")
     series = []                                  # (label, colour, dashed, rows sorted by bit rate)
     for i, sp in enumerate(a.sessions):
         if "=" not in sp:
@@ -95,8 +111,8 @@ def main():
     nser = len(series)
     for ax, (title, k, lo, hi, e, n) in zip(axs, panels):
         for j, s in enumerate(series):
-            x = np.array([num(r, "bit_rate") for r in s["rows"]])
-            x = x + (j - (nser - 1) / 2) * 0.9                 # small sideways offset: equal values stay visible
+            x = np.array([rates.index(num(r, "bit_rate")) for r in s["rows"]], float)   # tested rates evenly spaced
+            x = x + (j - (nser - 1) / 2) * 0.04                # small sideways offset: equal values stay visible
             y = np.array([100 * num(r, k) for r in s["rows"]])
             kw = dict(color=s["color"], lw=2, marker="o", ms=7, mec="white", mew=1.5, ls="--" if s["dashed"] else "-",
                       label=s["label"], zorder=3)
@@ -110,14 +126,15 @@ def main():
                 for xi, yi, r in zip(x, y, s["rows"]):  # text in the line's colour = which line it is
                     txt = "0 %" if yi == 0 else f"{yi:.2f} %" if yi < 10 else f"{yi:.1f} %"
                     if k == "per":
-                        txt = f"{int(float(r[e]))}/{int(float(r[n]))} ({yi:.0f} %)"
+                        txt = f"{yi:.0f} %"                  # PER of 50 frames: whole percent (counts in the table)
                     ax.annotate(txt, (xi, yi), xytext=(0, 8 + 13 * j), textcoords="offset points", ha="center",
                                 va="bottom", fontsize=8.5, color=s["color"], fontweight="bold",
                                 annotation_clip=False, zorder=4)     # plain text in the line's colour, no box
         ax.set_title(title, color=INK, fontsize=11, loc="left")
         ax.set_xlabel("bit rate [bit/s]")
         ax.set_ylabel("%")
-        ax.set_xticks(rates)
+        ax.set_xticks(range(len(rates)))
+        ax.set_xlim(-0.5, len(rates) - 0.5)
         ax.set_xticklabels([f"{r:g}" for r in rates])
         ax.set_ylim(0, 100)                             # percent axis: always the full 0-100 % (user, 2026-12-01)
         ax.grid(axis="y", color=GRID, lw=0.8)
@@ -139,7 +156,8 @@ def main():
         w.writerow(cols)
         for s in series:
             for r in s["rows"]:
-                w.writerow([s["label"], os.path.basename(os.path.normpath(s["session"])), s["frame"], s["decoder"]]
+                w.writerow([s["label"], r.get("_session") or os.path.basename(os.path.normpath(s["session"])), s["frame"],
+                            s["decoder"]]
                            + [r.get(c, "") for c in cols[4:]])
     print(f"{'series':32s} {'frame':15s} {'bit/s':>5}  {'PER':>12}  {'BER before FEC':>20}  {'BER after FEC':>20}")
     for s in series:
