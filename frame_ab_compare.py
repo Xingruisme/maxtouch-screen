@@ -63,6 +63,7 @@ def main():
                     help="frozen = trx-nopre-2 rows (default); adapt2 = the experimental decoder's rows; both")
     ap.add_argument("--interval", action="store_true",
                     help="draw the 95 %% Wilson interval on the PER (off by default: the measured PER only)")
+    ap.add_argument("--no-values", action="store_true", help="leave out the numbers written above the points")
     ap.add_argument("--out", default=None)
     ap.add_argument("--title", default=None)
     a = ap.parse_args()
@@ -105,6 +106,14 @@ def main():
                 ax.errorbar(x, y, yerr=[y - ylo, yhi - y], capsize=3, elinewidth=1.2, **kw)
             else:
                 ax.plot(x, y, **kw)
+            if not a.no_values:                        # the plotted number above each point, stacked per series;
+                for xi, yi, r in zip(x, y, s["rows"]):  # ink text, box edge in the series colour = which line it is
+                    txt = "0 %" if yi == 0 else f"{yi:.2f} %" if yi < 10 else f"{yi:.1f} %"
+                    if k == "per":
+                        txt = f"{int(float(r[e]))}/{int(float(r[n]))} ({yi:.0f} %)"
+                    ax.annotate(txt, (xi, yi), xytext=(0, 12 + 17 * j), textcoords="offset points", ha="center",
+                                va="bottom", fontsize=8, color=INK, annotation_clip=False, zorder=4,
+                                bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=s["color"], lw=1.2))
         ax.set_title(title, color=INK, fontsize=11, loc="left")
         ax.set_xlabel("bit rate [bit/s]")
         ax.set_ylabel("%")
