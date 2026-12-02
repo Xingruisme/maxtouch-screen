@@ -70,7 +70,7 @@ def main():
     plt.rcParams.update(PS.RC)
     # larger type than the house 8 / 7 pt (user, 2026-12-01): labels 10 pt, ticks and legend 9 pt
     plt.rcParams.update({"axes.labelsize": 10, "xtick.labelsize": 9, "ytick.labelsize": 9, "legend.fontsize": 9})
-    fig, ax = PS.figure(3.5, 2.5)
+    fig, ax = PS.figure(3.3, 2.0)        # one column, smaller than the 3.5 in default (user)
     xs = np.linspace(0, 26, 521)
     ax.plot(xs, [ber_analytic(x) for x in xs], color=PS.INK, lw=PS.LW, label="Analytical", zorder=2)
     ax.plot(snr, y_plot, ls="none", marker="o", ms=3.4, mfc=BLUE, mec="white", mew=0.35, color=BLUE,
