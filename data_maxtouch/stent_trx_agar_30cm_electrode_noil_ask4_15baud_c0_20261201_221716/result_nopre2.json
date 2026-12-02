@@ -1,0 +1,1440 @@
+{
+ "decoder": "trx-nopre-2",
+ "frozen": true,
+ "frozen_at": "2026-11-29",
+ "rules_sha": "baeac5b50c53",
+ "frames_skipped": 0,
+ "run": "stent_trx_agar_30cm_electrode_noil_ask4_15baud_c0_20261201_221716",
+ "modulation": "ask4",
+ "M": 4,
+ "baud": 14.999925000374997,
+ "bits_per_symbol": 2,
+ "bit_rate": 29.999850000749994,
+ "nodes": [
+  "Y2",
+  "Y3",
+  "Y1"
+ ],
+ "symbols": 1700,
+ "scans_per_symbol": 7.78764705882353,
+ "delay_ms": 5.000114440917969,
+ "clock_ppm": 0.0,
+ "timing_r": 0.8814486279293311,
+ "erasures": 0,
+ "recording_levels": {
+  "Y2": [
+   368.3349646028035,
+   240.61054496891964,
+   118.60382509351233,
+   5.0
+  ],
+  "Y3": [
+   344.5812259292872,
+   224.71974132826583,
+   111.09292590532287,
+   5.0
+  ],
+  "Y1": [
+   272.3357276750809,
+   177.08928923814796,
+   87.3379332650931,
+   5.0
+  ]
+ },
+ "kappa": {
+  "Y2": 0.08,
+  "Y3": 0.05,
+  "Y1": 0.05
+ },
+ "kappa_loglik": {
+  "Y2": {
+   "0": -31619.02537988758,
+   "0.01": -31618.445392837573,
+   "0.02": -31576.051628820875,
+   "0.03": -31529.032820503606,
+   "0.05": -31458.775969129165,
+   "0.08": -31458.722014293304,
+   "0.12": -31629.237816672376,
+   "0.18": -32050.270634187753,
+   "0.25": -32567.101337872915
+  },
+  "Y3": {
+   "0": -31198.149282834944,
+   "0.01": -31195.88681765921,
+   "0.02": -31141.162562010817,
+   "0.03": -31093.88785468953,
+   "0.05": -31043.447758497383,
+   "0.08": -31049.586264173544,
+   "0.12": -31223.989652923578,
+   "0.18": -31643.319460012033,
+   "0.25": -32159.42904397181
+  },
+  "Y1": {
+   "0": -29620.657492022903,
+   "0.01": -29598.630292182497,
+   "0.02": -29546.118399376413,
+   "0.03": -29490.3720603367,
+   "0.05": -29458.684525810735,
+   "0.08": -29489.840867035877,
+   "0.12": -29663.945470996347,
+   "0.18": -30085.00571315558,
+   "0.25": -30605.01184941321
+  }
+ },
+ "symbol_errors": 11,
+ "symbols_decoded": 1700,
+ "state_errors": 11,
+ "state_symbols": 3400,
+ "frames": [
+  {
+   "i": 0,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181309.638291,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 1,
+   "code_bits": 68,
+   "symbol_err": 1,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 1,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181311.904969,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 1,
+   "code_bits": 68,
+   "symbol_err": 1,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 2,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181314.1716468,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 1,
+   "code_bits": 68,
+   "symbol_err": 1,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 3,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181316.438325,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 1,
+   "code_bits": 68,
+   "symbol_err": 1,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 4,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181318.7050028,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 5,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181320.9716809,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 6,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181323.238359,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 7,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181325.5050368,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 1,
+   "code_bits": 68,
+   "symbol_err": 1,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 8,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181327.771715,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 9,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181330.0383928,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 10,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181332.3050709,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 11,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181334.571749,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 12,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181336.8384268,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 13,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181339.105105,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 14,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181341.3717828,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 15,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181343.6384609,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 1,
+   "code_bits": 68,
+   "symbol_err": 1,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 16,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181345.905139,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 17,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181348.1718168,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 18,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181350.438495,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 19,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181352.7051728,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 20,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181354.9718509,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 21,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181357.238529,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 22,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181359.5052068,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 23,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181361.771885,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 24,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181364.0385628,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 25,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181366.3052409,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 26,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181368.571919,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 1,
+   "code_bits": 68,
+   "symbol_err": 1,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 27,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181370.8385968,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 28,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181373.105275,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 29,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181375.3719528,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 30,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181377.6386309,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 31,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181379.905309,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 32,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181382.1719868,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 1,
+   "code_bits": 68,
+   "symbol_err": 1,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 33,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181384.438665,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 34,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181386.7053428,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 35,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181388.9720209,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 36,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181391.238699,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 1,
+   "code_bits": 68,
+   "symbol_err": 1,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 37,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181393.5053768,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 38,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181395.772055,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 39,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181398.0387328,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 40,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181400.3054109,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 41,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181402.572089,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 42,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181404.8387668,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 43,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181407.105445,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 1,
+   "code_bits": 68,
+   "symbol_err": 1,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 44,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181409.3721228,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 45,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181411.6388009,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 1,
+   "code_bits": 68,
+   "symbol_err": 1,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 46,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181413.905479,
+   "erasures": 0,
+   "node": "Y1",
+   "reference_ok": true,
+   "levels": [
+    272.3357276750809,
+    177.08928923814796,
+    87.3379332650931,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 47,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181416.1721568,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 48,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181418.438835,
+   "erasures": 0,
+   "node": "Y3",
+   "reference_ok": true,
+   "levels": [
+    344.5812259292872,
+    224.71974132826583,
+    111.09292590532287,
+    5.0
+   ],
+   "kappa": 0.05,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  },
+  {
+   "i": 49,
+   "frame": "i2o_r12_c8",
+   "t0": 1796181420.705513,
+   "erasures": 0,
+   "node": "Y2",
+   "reference_ok": true,
+   "levels": [
+    368.3349646028035,
+    240.61054496891964,
+    118.60382509351233,
+    5.0
+   ],
+   "kappa": 0.08,
+   "pre_err": 0,
+   "code_bits": 68,
+   "symbol_err": 0,
+   "symbols": 34,
+   "decoders": {
+    "i2o_r12_c8": {
+     "info_err": 0,
+     "crc_ok": true,
+     "frame_err": false,
+     "crc_missed": false
+    }
+   }
+  }
+ ]
+}

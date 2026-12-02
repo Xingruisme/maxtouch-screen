@@ -1,0 +1,7 @@
+<table border=1 cellspacing=0 cellpadding=4 style='border-collapse:collapse;font-family:sans-serif;font-size:12px'>
+<tr><th>scheme</th><th>bit/s</th><th>frame</th><th>raw BER</th><th>BER after FEC</th><th>SER</th><th>frames received</th><th>CRC pass</th><th>payload throughput</th></tr>
+<tr><td>4-ASK, nopre-2 blind decoder</td><td>30</td><td>i2o_np</td><td>301/4800 = 6.27 %</td><td>118/2400 = 4.92 %</td><td>210/2400 = 8.75 %</td><td>50/50 = 100 %</td><td>44/50 = 88 %</td><td>5.50 of 6.25 bit/s</td></tr>
+<tr><td>4-ASK, nopre-2 blind decoder</td><td>60</td><td>i2o_np</td><td>524/4800 = 10.9 %</td><td>181/2400 = 7.54 %</td><td>445/2400 = 18.5 %</td><td>50/50 = 100 %</td><td>37/50 = 74 %</td><td>9.25 of 12.50 bit/s</td></tr>
+<tr><td>4-ASK, nopre-2 blind decoder</td><td>90</td><td>i2o_np</td><td>522/4800 = 10.9 %</td><td>176/2400 = 7.33 %</td><td>469/2400 = 19.5 %</td><td>50/50 = 100 %</td><td>37/50 = 74 %</td><td>13.88 of 18.75 bit/s</td></tr>
+</table>
+<p style='font-family:sans-serif;font-size:12px'>raw BER = code-bit errors before FEC, over the frames received; BER after FEC = info-bit errors of the frames received; SER = symbol errors (4-ASK: 2 states per symbol); frames received = frames the decoder returned / frames sent; CRC pass = frames with a correct CRC / frames sent; payload throughput = payload bits of the frames received without any bit error / time on air of all frames sent (max = every frame correct). A frame not received counts as an error in PER, not in the two BERs.</p>

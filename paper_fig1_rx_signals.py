@@ -135,9 +135,9 @@ def figure(sigs, out, size):
     plt.close(fig)
 
 
-CALLOUT_RC = {"font.family": "serif",          # Times New Roman when installed, else its metric twin
-              "font.serif": ["Times New Roman", "Liberation Serif", "Nimbus Roman", "DejaVu Serif"],
-              "mathtext.fontset": "stix", "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none"}
+CALLOUT_RC = {"font.family": "sans-serif",          # Arial / Helvetica when installed, else a metric twin
+              "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"],
+              "mathtext.fontset": "stixsans", "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none"}
 FS_YLABEL, FS_YTICK = 20, 20                   # same as the x axis
 FS_AX, FS_BITS, FS_NAME = 20, 18, 22         # axis labels + tick numbers / bit labels / OOK-FSK names (pt)
 

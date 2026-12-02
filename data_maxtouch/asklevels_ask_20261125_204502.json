@@ -1,0 +1,35 @@
+{
+ "kind": "ask_levels",
+ "created": "20261125_204502",
+ "carrier_hz": 159585.0,
+ "current_ma": 1.0,
+ "condition": null,
+ "firmware": "TeensyTRX ask2 - galvanic transceiver (Teensy 4.0, RX pin 14 = A0, AD9833 FSYNC 10 / SDATA 11 / SCLK 13, ADG729 level switch SDA 18 / SCL 19: found at 0x44) rev 2: watchdog 2 s, cw hold 60 s, last boot wdog",
+ "point": "A0 = E+ through the TX/RX path",
+ "counts": [
+  540.1259066151182,
+  360.2245896694295,
+  181.567832641362,
+  2.7691489280730632
+ ],
+ "off_counts": 3.8558332318669324,
+ "db": [
+  0.0,
+  -3.518433059333023,
+  -9.469121976433364,
+  -45.802973901092685
+ ],
+ "ladder4_db": [
+  0.0,
+  -3.5,
+  -9.5,
+  -40.0
+ ],
+ "amp_index4": [
+  0,
+  1,
+  2,
+  -1
+ ],
+ "warnings": []
+}

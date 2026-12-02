@@ -1096,7 +1096,8 @@ def compare(a):
         raise SystemExit("no hold recording among these (give data_touchevents/hold_<label>_* - quote the pattern)")
     txlogs = sorted(set(glob.glob(os.path.join(TE.OUT, "hold_tx_*.json"))
                         + [p for g in (a.tx or []) for p in glob.glob(g)]
-                        + [p for d in dirs for p in glob.glob(os.path.join(os.path.dirname(d), "hold_tx_*.json"))]))
+                        + [p for d in dirs for p in glob.glob(os.path.join(os.path.dirname(d), "hold_tx_*.json"))]
+                        + [p for d in dirs for p in glob.glob(os.path.join(d, "hold_tx_*.json"))]))     # copied into the recording folder
     recs = [load_recording(d, txlogs) for d in dirs]
     if len({r["device"] for r in recs}) > 1:
         raise SystemExit("recordings of different screens among these - compare each screen by itself:\n"

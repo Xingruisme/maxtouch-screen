@@ -13,11 +13,23 @@ scan-to-scan change, carrier on over carrier off, best node of Y0-Y3):
   direct   stent_probe_directcontact_nognd_1mA_20261124_185535 (direct contact, no body in the path). This sweep is on
            its own grid, 252 carriers 1-492 kHz in 2.5 % steps (nearest carriers to 159.6 kHz: 157.9 and 161.9 kHz); the
            panel shows its part from 50 kHz up, the whole sweep is in fig_freq_summary_a_direct.csv
-  agar     stent_probe_withinagar_distance{15,30}cm_nognd_1mA_20261122_* (both distances, one curve each)
+  agar     stent_probe_phantom_sweep_20261023_151820 (stent in the tubular phantom on the panel, +60.1 dB at 159.6 kHz).
+           Put in on 2026-11-26 at the user's request (the agar sweep with the stronger response). NOT the set-up of the
+           other curves of this panel: recorded 2026-10-23, before the ground line was removed (2026-11-20), original
+           TeensyTRX firmware, and no electrode distance belongs to it. Until then the panel showed the two sweeps
+           stent_probe_withinagar_distance{15,30}cm_nognd_1mA_20261122_* (+42.0 / +15.6 dB at 159.6 kHz); today's agar
+           sweep stent_probe_withinagar15cm_20261126_112100 is weaker still (+5.2 dB) and is not used
   belly    stent_probe_onbody_belly2finger_nognd_1mA_20261123_204916
-  heart    stent_probe_onbody_heart2finger_nognd_1mA_20261124_135555, the latest of the three heart sweeps of that day
-           (13:43, 13:50, 13:55) and the only one with a response at the carrier (recorded after the TeensyTRX ask1 firmware was
-           flashed; 31 dB under the belly sweep at the carrier - transmitter output not verified, see the run notes)
+  LABEL CORRECTION (2026-11-27, stated by the experimenter): the run stent_probe_onbody_shoulder2finger_nognd_1mA_
+           20261122_195031 was recorded with the electrode at the HEART location; the name typed at recording time
+           ("shoulder2finger") was wrong. The folder and its files keep their recorded name; the figures show the
+           curve as "On body, heart". Nothing in the recording itself tells the location - this rests on that
+           statement. The other heart sweeps (2026-11-24, +10.4 dB; 2026-11-26) are separate, weaker recordings.
+  heart    stent_probe_onbody_shoulder2finger_nognd_1mA_20261122_195031 (+49.6 dB at 159.6 kHz). In the panel since
+           2026-11-26 in place of the heart sweep stent_probe_onbody_heart2finger_nognd_1mA_20261124_135555 (+10.4 dB,
+           transmitter output not verified for that run). The heart sweeps of 2026-11-26 carry a strong carrier (about
+           2500 counts at 159.6 kHz) but the carrier did not switch off in their off blocks (about half the on
+           amplitude), so their on / off SNR is 5-10 dB and they are not used; a heart curve needs a new sweep
   ground   stent_probe_body_1mA_20261026_155003 (ankle; the Oct 26 sweeps carry no 'nognd' label, so they are taken to have
            the ground line connected - to be confirmed) vs stent_probe_onbody_ankle2finger_nognd_1mA_20261122_192723
 c = the OnePlus Pad's per-carrier results saved with the 2026-11-14 device sweeps (screen-bloodflow-core-main/
@@ -58,10 +70,15 @@ DEV = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 SCALE = 1.25                                    # type 25 % over the paper look: labels 10 pt, ticks and keys 8.75 pt
 H = 5.2                                         # in, the three panels together (6.9 before 2026-11-24)
 A_DIRECT = ("Direct contact", "stent_probe_directcontact_nognd_1mA_20261124_185535", "#CC79A7", "o")
-A = [("Within agar, 15 cm", "stent_probe_withinagar_distance15cm_nognd_1mA_20261122_130100", "#222222", "D"),
-     ("Within agar, 30 cm", "stent_probe_withinagar_distance30cm_nognd_1mA_20261122_123127", "#9a9a9a", "D"),
+# agar: since 2026-11-26 the stronger sweep of 2026-10-23 (user's choice); before: the two 11-22 sweeps
+#   ("Within agar, 15 cm", "stent_probe_withinagar_distance15cm_nognd_1mA_20261122_130100", "#222222", "D"),
+#   ("Within agar, 30 cm", "stent_probe_withinagar_distance30cm_nognd_1mA_20261122_123127", "#9a9a9a", "D")
+A = [("Within agar", "stent_probe_phantom_sweep_20261023_151820", "#222222", "D"),
      ("On body, belly", "stent_probe_onbody_belly2finger_nognd_1mA_20261123_204916", "#D55E00", "^"),
-     ("On body, heart", "stent_probe_onbody_heart2finger_nognd_1mA_20261124_135555", "#009E73", "s")]
+     # the 11-22 run named shoulder2finger: since 2026-11-26 in place of the 11-24 heart sweep; labelled "shoulder"
+     # until 2026-11-27, when the experimenter stated it was recorded at the heart location (see the header). Before:
+     #   ("On body, heart", "stent_probe_onbody_heart2finger_nognd_1mA_20261124_135555", "#009E73", "s")
+     ("On body, heart", "stent_probe_onbody_shoulder2finger_nognd_1mA_20261122_195031", "#009E73", "s")]
 B = [("Grounded", "stent_probe_body_1mA_20261026_155003", "#555555", "D"),                          # 2026-10-26
      ("Ungrounded", "stent_probe_onbody_ankle2finger_nognd_1mA_20261122_192723", "#6a4fb5", "o")]    # 2026-11-22
 
@@ -129,7 +146,7 @@ def main():
             PS.vmark(ax, CARRIER / 1e3, "159.6 kHz", scale=SCALE)
             ax.set_ylim(0, 65); ax.set_yticks(range(0, 61, 20))
             ax.set_xlabel("Carrier frequency (kHz)"); ax.set_ylabel("SNR (dB)")
-            PS.panel(ax, letter, dx=-27, dy=21.5 if letter == "a" else 3, scale=SCALE)   # a: beside the key's top row
+            PS.panel(ax, letter, dx=-27, dy=12.25 if letter == "a" else 3, scale=SCALE)  # a: beside the key's top row (2 rows)
             PS.finish(ax)
             # the key starts beside the panel letter, left of the axis; a: three rows, filled by column
             ax.legend(loc="lower left", bbox_to_anchor=(-0.105, 1.0), ncol=2, handlelength=1.2, columnspacing=0.7,

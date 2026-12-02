@@ -1,0 +1,3 @@
+scheme,bit_rate,baud,frame,packets_sent,packets_decoded,packets_lost,packet_errors,per,per_lo,per_hi,crc_pass,crc_missed,pre_fec_errors,pre_fec_bits,pre_fec_ber,post_fec_errors,post_fec_bits,post_fec_ber,symbol_errors,symbols,symbol_error_rate,timing_r,info_bps
+"OOK, blind level decoder M=2",40.0,40.0,i2o_np,50,50,0,50,1.0,0.9286499658256813,1.0,0,0,2540,4800,0.5291666666666667,1184,2400,0.49333333333333335,2006,4800,0.41791666666666666,0.9568389559208923,20.0
+"FSK (two tones), blind level decoder M=2",40.0,40.0,i2o_np,50,50,0,0,0.0,0.0,0.07135003417431873,50,0,6,4800,0.00125,0,2400,0.0,5,4800,0.0010416666666666667,0.918750483652526,20.0

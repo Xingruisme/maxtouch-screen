@@ -1,0 +1,91 @@
+{
+ "kind": "hold",
+ "mode": "record",
+ "label": "pad_direct",
+ "levels": [
+  "1A",
+  "4A"
+ ],
+ "section_s": 30.0,
+ "repeat": 1,
+ "carrier_asked_hz": 121500.0,
+ "note": "",
+ "created": "2026-11-30T17:41:49",
+ "device": "pad",
+ "host_t_start": 1796078419.025964,
+ "host_t_end": 1796078509.0926766,
+ "seconds_recorded": 90.06671261787415,
+ "touch_starts_live": 0,
+ "lifts_live": 0,
+ "lines": 14030,
+ "reports": 4661,
+ "clock_offset_live_s": 1795013540.8654602,
+ "getevent_alive_at_end": true,
+ "wakefulness_at_end": "Awake",
+ "reader_error": null,
+ "pad": {
+  "serial": "redacted",
+  "model": "OPD2203",
+  "touch": [
+   {
+    "path": "/dev/input/event4",
+    "name": "touchpanel",
+    "direct": true,
+    "slot": 0,
+    "axes": {
+     "ABS_PROFILE": [
+      0,
+      1000000
+     ],
+     "ABS_MT_SLOT": [
+      0,
+      9
+     ],
+     "ABS_MT_TOUCH_MAJOR": [
+      0,
+      255
+     ],
+     "ABS_MT_WIDTH_MAJOR": [
+      0,
+      0
+     ],
+     "ABS_MT_POSITION_X": [
+      0,
+      19999
+     ],
+     "ABS_MT_POSITION_Y": [
+      0,
+      27999
+     ],
+     "ABS_MT_TOOL_TYPE": [
+      0,
+      0
+     ],
+     "ABS_MT_TRACKING_ID": [
+      0,
+      65535
+     ],
+     "ABS_MT_PRESSURE": [
+      0,
+      0
+     ]
+    }
+   }
+  ],
+  "devices": {
+   "/dev/input/event9": "mt6983-mt6338 Headset Jack",
+   "/dev/input/event6": "touchpanel_pen",
+   "/dev/input/event5": "touchpanel_kpd",
+   "/dev/input/event4": "touchpanel",
+   "/dev/input/event2": "oplus,simulated_hall_1",
+   "/dev/input/event3": "oplus,simulated_hall_2",
+   "/dev/input/event0": "mtk-kpd",
+   "/dev/input/event7": "OPPO Smart Touchpad Mouse",
+   "/dev/input/event1": "mtk-pmic-keys",
+   "/dev/input/event8": "OPPO Smart Touchpad"
+  },
+  "wakefulness_at_start": "Awake",
+  "stay_on": true,
+  "screen_off_timeout_s": 1800.0
+ }
+}

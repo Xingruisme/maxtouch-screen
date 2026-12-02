@@ -949,6 +949,9 @@ def main():
     ap.add_argument("--combine", type=int, default=3, help="ber: best nodes averaged into the combined decision")
     ap.add_argument("--tx", action="store_true",
                     help="drive the Teensy (original TeensyTRX firmware, via stent_tx.py) from here: exact timing, no prompt")
+    ap.add_argument("--tx-level", choices=("1A", "2A", "3A"), default="1A",
+                    help="--tx, TeensyTRX ask2 only: ADG729 switch for every carrier step = 100 / 67 / 33 %% of the "
+                         "full level (open-circuit ~1.64 / 1.09 / 0.55 Vpp at E+); default 1A as every sweep so far")
     ap.add_argument("--frames", type=int, default=4, help="ber --tx: frames to send")
     ap.add_argument("--zero-hz", type=float, help="ber --tx: FSK '0' frequency (default OOK)")
     ap.add_argument("--keep-noise-suppression", action="store_true")
@@ -996,7 +999,13 @@ def main():
                 segs, tplan = STX.probe_segments(link.probe_carriers, a.block, a.reps)
             else:
                 segs, tplan = STX.ber_segments(a.carrier, a.bps, a.frames, a.zero_hz, a.payload, a.prbs)
-            print(f"  uploaded {len(segs)} segments ({tplan['total_s']:.1f} s): {tx.upload(segs)}")
+            level = STX.LEVELS[a.tx_level]
+            if level and "ask2" not in tx_info["line"]:
+                raise SystemExit(f"--tx-level {a.tx_level} needs the TeensyTRX ask2 firmware (level switch); this board "
+                                 "would take the level bits as part of the frequency - nothing sent")
+            print(f"  uploaded {len(segs)} segments ({tplan['total_s']:.1f} s): {tx.upload(segs, level)}")
+            print(f"  level switch {a.tx_level} for every carrier" + ("" if not level else
+                  f" ({(100, 67, 33)[level]} % of the full level - NOT comparable in dB with the 1A sweeps)"))
             seconds = a.seconds or STX.GO_DELAY_MS / 1e3 + tplan["total_s"] + 2
             start_tx = lambda: tx.go()[0]
         else:

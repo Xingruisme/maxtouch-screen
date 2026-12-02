@@ -28,8 +28,8 @@ from paper_style import RC, STYLE              # the look of the print-size figu
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "data_maxtouch", "modcomp_conditions_a2f_sitstill_20to60_ber", "conditions.csv")
 # this script's own two large-format figures (fig_tablet_ber, fig_tablet_snr) keep their earlier look
-RC_BIG = {"font.family": "serif", "font.serif": ["Times New Roman", "Liberation Serif", "Nimbus Roman", "DejaVu Serif"],
-          "mathtext.fontset": "stix", "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none"}
+RC_BIG = {"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"],
+          "mathtext.fontset": "stixsans", "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none"}
 INK, GRID = "#1a1a1a", "#d9d9d9"
 FS = 20
 

@@ -75,12 +75,19 @@ def probe_segments(carriers, block_s, reps, marker_hz=SF.MARKER_HZ, marker_s=SF.
     return segs, dict(total_s=sum(s[1] for s in segs) / 1e6)
 
 
-def to_schedule(segs):
-    """run-length [(hz, us)] -> TeensyTRX schedule [(step_us, reps, words)]: one sseg on the common step"""
+LEVELS = {"1A": 0, "2A": 1, "3A": 2}             # ADG729 switch -> level index of the ask2 firmware (100 / 67 / 33 %)
+
+
+def to_schedule(segs, level=0):
+    """run-length [(hz, us)] -> TeensyTRX schedule [(step_us, reps, words)]: one sseg on the common step.
+    level = ask2 level index of every carrier step (bits 28-29 of the word; 0 = switch 1A, full level, the word an
+    older tool sends). A step with no carrier stays word 0 (the firmware puts the switch on 4A = nothing at E+)."""
+    if level not in (0, 1, 2):
+        raise ValueError("level index 0-2 (1A / 2A / 3A); 3 = 4A = no carrier")
     step = 0
     for _, us in segs:
         step = math.gcd(step, int(us))
-    words = [fword(hz) for hz, us in segs for _ in range(int(us) // step)]
+    words = [(fword(hz) | (level << 28)) if fword(hz) else 0 for hz, us in segs for _ in range(int(us) // step)]
     if len(words) > MAXW:
         raise ValueError(f"schedule needs {len(words)} steps of {step} us, TeensyTRX holds {MAXW} - "
                          "use segment lengths with a larger common step")
@@ -162,9 +169,9 @@ class StentTX:
                 raise RuntimeError(f"wave {wave} not taken: {r!r}")
         return self.info()
 
-    def upload(self, segs):
-        """send the schedule, then check the firmware's checksum and totals"""
-        return self.upload_schedule(to_schedule(segs))
+    def upload(self, segs, level=0):
+        """send the schedule, then check the firmware's checksum and totals (level: see to_schedule)"""
+        return self.upload_schedule(to_schedule(segs, level))
 
     def upload_schedule(self, sched):
         """[(step_us, reps, words)] as given: a segment can repeat (one 170-bit frame x 40 reps = 6800 bits in 170

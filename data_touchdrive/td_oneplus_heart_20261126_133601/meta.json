@@ -1,0 +1,40 @@
+{
+ "version": "touchdrive-1",
+ "args": {
+  "cmd": "run",
+  "what": [],
+  "label": "oneplus_heart",
+  "site": "heart",
+  "condition": null,
+  "action": "touch the screen",
+  "cycles": 6,
+  "hold": 8.0,
+  "rest": 8.0,
+  "lead": 10.0,
+  "free": 15.0,
+  "sps": 1000000,
+  "port": null,
+  "yes": true,
+  "truth": null,
+  "no_evk": true,
+  "out": null
+ },
+ "t0": 1795718161.855912,
+ "sps": 1000000,
+ "samples": 15007744,
+ "host_s": 15.511772394180298,
+ "rate": 967506.7180350455,
+ "slips": 0,
+ "aborted": false,
+ "teensy": "TeensyTRX ask2 - galvanic transceiver (Teensy 4.0, RX pin 14 = A0, AD9833 FSYNC 10 / SDATA 11 / SCLK 13, ADG729 level switch SDA 18 / SCL 19: found at 0x44) rev 2: watchdog 2 s, cw hold 60 s, last boot wdog",
+ "tx_off_before": "# off",
+ "tx_off_after": "# off",
+ "chip": {
+  "evk_connected": false,
+  "note": "receiver-only control, EVK unplugged (no drive, no touch reports)"
+ },
+ "digitizer_reports": 0,
+ "digitizer_found": false,
+ "no_evk": true,
+ "note": "site corrected 2026-11-26: recorded as --label oneplus_shoulder --site shoulder (folder td_oneplus_shoulder_20261126_133601); the electrode was at the HEART (user, same day). Samples untouched."
+}

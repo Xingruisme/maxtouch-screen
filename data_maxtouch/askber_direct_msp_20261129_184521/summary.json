@@ -1,0 +1,156 @@
+{
+ "frame": "i2o frame without preamble: src 4 | type 4 | frame_no 4 | payload 20 | crc 16 = 48 info bits -> 96 coded; 96 symbols (no sync, nothing uncoded)",
+ "split_tx": true,
+ "current_ma": 2.5,
+ "condition": "directcontact",
+ "carrier_hz": 159585.0,
+ "ladder_db": [
+  0.0,
+  -3.2,
+  -8.0,
+  -40.0
+ ],
+ "levels_file": "design values (newest levels file not usable)",
+ "schemes": [
+  "ook",
+  "fsk"
+ ],
+ "ask2_index": 2,
+ "tool": "msp_trx_ber.py",
+ "board": "msp430fr5994 + MspTRX msp1",
+ "mfsk_decoder": "trx-mfsk-1",
+ "mfsk_rules_sha": "a4f274d45a1f",
+ "tablet_decoder": "trx-tablet-1",
+ "tablet_rules_sha": "e76afd59a7b5",
+ "nopre_decoder": "trx-nopre-1",
+ "nopre_rules_sha": "a0827fd5c9c0",
+ "sync_ignored": false,
+ "runs": [
+  {
+   "scheme": "OOK, blind level decoder M=2",
+   "run": "stent_trx_direct_msp_ook_40baud_c0_20261129_184059",
+   "bit_rate": 40.0,
+   "baud": 40.0,
+   "timing_r": 0.9578593596991782,
+   "symbol_errors": 999,
+   "symbols": 2400,
+   "state_errors": 1267,
+   "state_symbols": 2400,
+   "frames_sent": 25,
+   "frames_decoded": 25,
+   "ladder_db": [
+    0.0,
+    -40.0
+   ],
+   "levels_file": "design values (newest levels file not usable)"
+  },
+  {
+   "scheme": "OOK, blind level decoder M=2",
+   "run": "stent_trx_direct_msp_ook_40baud_c1_20261129_184221",
+   "bit_rate": 40.0,
+   "baud": 40.0,
+   "timing_r": 0.9558185521426062,
+   "symbol_errors": 1007,
+   "symbols": 2400,
+   "state_errors": 1273,
+   "state_symbols": 2400,
+   "frames_sent": 25,
+   "frames_decoded": 25,
+   "ladder_db": [
+    0.0,
+    -40.0
+   ],
+   "levels_file": "design values (newest levels file not usable)"
+  },
+  {
+   "scheme": "FSK (two tones), blind level decoder M=2",
+   "run": "stent_trx_direct_msp_fsk_40baud_c0_20261129_184351",
+   "bit_rate": 40.0,
+   "baud": 40.0,
+   "timing_r": 0.9190144101625682,
+   "symbol_errors": 3,
+   "symbols": 2400,
+   "state_errors": 3,
+   "state_symbols": 2400,
+   "frames_sent": 25,
+   "frames_decoded": 25,
+   "ladder_db": [
+    0.0,
+    -12.0
+   ],
+   "levels_file": null
+  },
+  {
+   "scheme": "FSK (two tones), blind level decoder M=2",
+   "run": "stent_trx_direct_msp_fsk_40baud_c1_20261129_184521",
+   "bit_rate": 40.0,
+   "baud": 40.0,
+   "timing_r": 0.9184865571424836,
+   "symbol_errors": 2,
+   "symbols": 2400,
+   "state_errors": 3,
+   "state_symbols": 2400,
+   "frames_sent": 25,
+   "frames_decoded": 25,
+   "ladder_db": [
+    0.0,
+    -12.0
+   ],
+   "levels_file": null
+  }
+ ],
+ "summary": [
+  {
+   "scheme": "OOK, blind level decoder M=2",
+   "bit_rate": 40.0,
+   "baud": 40.0,
+   "frame": "i2o_np",
+   "packets_sent": 50,
+   "packets_decoded": 50,
+   "packets_lost": 0,
+   "packet_errors": 50,
+   "per": 1.0,
+   "per_lo": 0.9286499658256813,
+   "per_hi": 1.0,
+   "crc_pass": 0,
+   "crc_missed": 0,
+   "pre_fec_errors": 2540,
+   "pre_fec_bits": 4800,
+   "pre_fec_ber": 0.5291666666666667,
+   "post_fec_errors": 1184,
+   "post_fec_bits": 2400,
+   "post_fec_ber": 0.49333333333333335,
+   "symbol_errors": 2006,
+   "symbols": 4800,
+   "symbol_error_rate": 0.41791666666666666,
+   "timing_r": 0.9568389559208923,
+   "info_bps": 20.0
+  },
+  {
+   "scheme": "FSK (two tones), blind level decoder M=2",
+   "bit_rate": 40.0,
+   "baud": 40.0,
+   "frame": "i2o_np",
+   "packets_sent": 50,
+   "packets_decoded": 50,
+   "packets_lost": 0,
+   "packet_errors": 0,
+   "per": 0.0,
+   "per_lo": 0.0,
+   "per_hi": 0.07135003417431873,
+   "crc_pass": 50,
+   "crc_missed": 0,
+   "pre_fec_errors": 6,
+   "pre_fec_bits": 4800,
+   "pre_fec_ber": 0.00125,
+   "post_fec_errors": 0,
+   "post_fec_bits": 2400,
+   "post_fec_ber": 0.0,
+   "symbol_errors": 5,
+   "symbols": 4800,
+   "symbol_error_rate": 0.0010416666666666667,
+   "timing_r": 0.918750483652526,
+   "info_bps": 20.0
+  }
+ ]
+}

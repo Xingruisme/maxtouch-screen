@@ -1,0 +1,218 @@
+{
+ "capture": 1,
+ "period_starts_at": {
+  "mxt": "pause",
+  "oneplus": "biggest"
+ },
+ "screens": {
+  "mxt": {
+   "Within agar": {
+    "location": "Within agar, 30 cm",
+    "file": "maxtouch_agar30cm_1.csv",
+    "volts_per_div": 0.1,
+    "step_mv": 3.9999900000000017,
+    "period_ms": 8.25,
+    "start_ms": 12.75,
+    "pp_mv": 540.0,
+    "bursts_ms": [
+     4.95,
+     13.25,
+     21.5
+    ]
+   },
+   "Chest": {
+    "location": "Heart",
+    "file": "maxtouch_chest_1.csv",
+    "volts_per_div": 0.2,
+    "step_mv": 7.999989999999999,
+    "period_ms": 8.3,
+    "start_ms": 7.35,
+    "pp_mv": 312.0,
+    "bursts_ms": [
+     3.2,
+     7.85,
+     11.5,
+     16.15,
+     19.4,
+     21.3,
+     25.95
+    ]
+   },
+   "Belly": {
+    "location": "Gut",
+    "file": "maxtouch_belly_1.csv",
+    "volts_per_div": 0.2,
+    "step_mv": 7.999989999999999,
+    "period_ms": 8.25,
+    "start_ms": 4.7,
+    "pp_mv": 248.00001,
+    "bursts_ms": [
+     0.55,
+     5.2,
+     8.85,
+     13.45,
+     17.15,
+     21.75,
+     25.4
+    ]
+   },
+   "Ankle": {
+    "file": "maxtouch_ankle_1.csv",
+    "volts_per_div": 0.2,
+    "step_mv": 7.999989999999999,
+    "period_ms": 8.45,
+    "start_ms": 4.6,
+    "pp_mv": 328.0,
+    "bursts_ms": [
+     5.0,
+     8.85,
+     9.45,
+     13.45,
+     21.9,
+     25.7,
+     26.25
+    ],
+    "start_rule": "biggest burst (the longest-pause rule found no complete scan)",
+    "sample_rate_msps": 1.0
+   },
+   "zoom": {
+    "file": "maxtouch_directcontact_zoom_1.csv",
+    "volts_per_div": 0.2,
+    "step_mv": 7.999989999999999,
+    "pp_mv": 840.0000000000001,
+    "span_us": 1400.0
+   }
+  },
+  "oneplus": {
+   "Within agar": {
+    "location": "Within agar, 30 cm",
+    "file": "oneplus_agar30cm_1.csv",
+    "volts_per_div": 0.2,
+    "step_mv": 7.999989999999999,
+    "period_ms": 8.3,
+    "start_ms": 3.0,
+    "pp_mv": 600.0,
+    "bursts_ms": [
+     0.95,
+     3.5,
+     7.05,
+     8.1,
+     9.3,
+     11.8,
+     15.35,
+     16.45,
+     17.6,
+     20.15,
+     23.7,
+     24.8,
+     25.95
+    ]
+   },
+   "Chest": {
+    "location": "Heart",
+    "file": "oneplus_chest_1.csv",
+    "volts_per_div": 0.2,
+    "step_mv": 7.999989999999999,
+    "period_ms": 8.35,
+    "start_ms": 2.05,
+    "pp_mv": 368.0,
+    "bursts_ms": [
+     2.55,
+     6.1,
+     7.2,
+     8.35,
+     10.9,
+     14.45,
+     15.5,
+     16.7,
+     19.2,
+     22.75,
+     23.85,
+     25.0,
+     27.55
+    ]
+   },
+   "Belly": {
+    "location": "Gut",
+    "file": "oneplus_belly_1.csv",
+    "volts_per_div": 0.2,
+    "step_mv": 7.999989999999999,
+    "period_ms": 8.35,
+    "start_ms": 0.85,
+    "pp_mv": 376.0,
+    "bursts_ms": [
+     1.35,
+     4.9,
+     6.0,
+     7.15,
+     9.7,
+     13.25,
+     14.3,
+     15.5,
+     18.05,
+     21.6,
+     22.65,
+     23.8,
+     26.35
+    ]
+   },
+   "Ankle": {
+    "file": "oneplus_ankle_1.csv",
+    "volts_per_div": 0.1,
+    "step_mv": 3.999990000000009,
+    "period_ms": 8.35,
+    "start_ms": 1.45,
+    "pp_mv": 328.0,
+    "bursts_ms": [
+     1.95,
+     5.5,
+     6.6,
+     7.75,
+     10.3,
+     13.85,
+     14.9,
+     16.1,
+     18.6,
+     22.15,
+     23.25,
+     24.4,
+     26.95
+    ],
+    "sample_rate_msps": 1.0
+   },
+   "zoom": {
+    "file": "oneplus_directcontact_zoom_1.csv",
+    "volts_per_div": 1.0,
+    "step_mv": 39.999999999999815,
+    "pp_mv": 1799.9999999999998,
+    "span_us": 700.0
+   }
+  },
+  "layers_bottom_to_top": [
+   "Within agar",
+   "Chest",
+   "Ankle",
+   "Belly"
+  ],
+  "axes_in": {
+   "fig": [
+    7.0,
+    3.04
+   ],
+   "boxes": [
+    [
+     0.7675000000000002,
+     0.5425,
+     2.6275,
+     1.935833333333334
+    ],
+    [
+     4.3525,
+     0.5425,
+     2.6275,
+     1.935833333333334
+    ]
+   ]
+  }
+ }
+}

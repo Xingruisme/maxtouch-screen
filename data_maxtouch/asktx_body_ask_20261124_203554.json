@@ -1,0 +1,92 @@
+{
+ "info": "TeensyTRX ask2 - galvanic transceiver (Teensy 4.0, RX pin 14 = A0, AD9833 FSYNC 10 / SDATA 11 / SCLK 13, ADG729 level switch SDA 18 / SCL 19: found at 0x44)",
+ "args": {
+  "cmd": "tx",
+  "label": "body_ask",
+  "bitrates": "20,30,40,50,60",
+  "schemes": [
+   "ook"
+  ],
+  "ask2_index": 2,
+  "bits": 512,
+  "carrier": 159585.0,
+  "levels": null,
+  "ladder_db": [
+   0.0,
+   -3.5,
+   -9.5,
+   -40.0
+  ],
+  "send": "i2o_np",
+  "ignore_sync": false,
+  "rounds": 50,
+  "seed": 1027,
+  "current_ma": 1.0,
+  "condition": null,
+  "calibrate": "finger-on",
+  "pause": false,
+  "lead": 4.0,
+  "y0": 0,
+  "ny": 28,
+  "patch": null,
+  "keep_noise_suppression": false,
+  "keep_touch": false,
+  "out": null,
+  "start_window": 10.0,
+  "port": null,
+  "wave": "square",
+  "levels_file": "design values, not measured"
+ },
+ "runs": [
+  {
+   "mod": "ook",
+   "rate": 20.0,
+   "chunk": 0,
+   "t_first_local": 1795570562.1667452,
+   "status": {
+    "state": "done",
+    "t0": "1205046382",
+    "events": "2400/2400",
+    "late_max": "1",
+    "late_n": "0",
+    "sps": "1000000",
+    "wave": "square",
+    "psk_us": "0",
+    "psk_n": "0",
+    "psk_mode": "off",
+    "psk_src": "prbs",
+    "amp": "0",
+    "adg": "0x00",
+    "adg_err": "0",
+    "dry": "0",
+    "fw": "ask2",
+    "line": "# sweep state=done t0=1205046382 events=2400/2400 late_max=1 late_n=0 sps=1000000 wave=square psk_us=0 psk_n=0 psk_mode=off psk_src=prbs amp=0 adg=0x00 adg_err=0 dry=0 fw=ask2"
+   }
+  },
+  {
+   "mod": "ook",
+   "rate": 20.0,
+   "chunk": 1,
+   "t_first_local": 1795570683.2441185,
+   "status": {
+    "state": "done",
+    "t0": "1325546538",
+    "events": "2400/2400",
+    "late_max": "1",
+    "late_n": "0",
+    "sps": "1000000",
+    "wave": "square",
+    "psk_us": "0",
+    "psk_n": "0",
+    "psk_mode": "off",
+    "psk_src": "prbs",
+    "amp": "0",
+    "adg": "0x00",
+    "adg_err": "0",
+    "dry": "0",
+    "fw": "ask2",
+    "line": "# sweep state=done t0=1325546538 events=2400/2400 late_max=1 late_n=0 sps=1000000 wave=square psk_us=0 psk_n=0 psk_mode=off psk_src=prbs amp=0 adg=0x00 adg_err=0 dry=0 fw=ask2"
+   }
+  }
+ ]
+}

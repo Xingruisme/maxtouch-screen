@@ -1,0 +1,55 @@
+{
+ "version": "touchdrive-1",
+ "truth_mode": "auto",
+ "truth_source": "prompts",
+ "timing_valid": false,
+ "tablet_reports": 0,
+ "tablet_reports_in_intervals": 0,
+ "tablet_reports_outside": 0,
+ "touch_intervals": [],
+ "blocks": 750,
+ "block_s": 0.02,
+ "touched_blocks": 0,
+ "untouched_blocks": 750,
+ "note": "not enough touched / untouched blocks for statistics - spectrum lines over the floor only",
+ "lines_all": [
+  {
+   "f_khz": 137.6953125,
+   "over_floor_db": 17.217671471289123
+  },
+  {
+   "f_khz": 114.74609375,
+   "over_floor_db": 16.90985473331039
+  },
+  {
+   "f_khz": 160.64453125,
+   "over_floor_db": 16.876804187368315
+  },
+  {
+   "f_khz": 91.796875,
+   "over_floor_db": 16.224650133794043
+  },
+  {
+   "f_khz": 183.59375,
+   "over_floor_db": 16.20804070200431
+  },
+  {
+   "f_khz": 206.54296875,
+   "over_floor_db": 15.15040556575312
+  },
+  {
+   "f_khz": 68.84765625,
+   "over_floor_db": 14.628663882241145
+  },
+  {
+   "f_khz": 229.4921875,
+   "over_floor_db": 13.63606808805665
+  }
+ ],
+ "run": "td_oneplus_finger_20261126_123733",
+ "slips": 0,
+ "chip": {
+  "evk_connected": false,
+  "note": "receiver-only control, EVK unplugged (no drive, no touch reports)"
+ }
+}

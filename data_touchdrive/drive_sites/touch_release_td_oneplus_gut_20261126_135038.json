@@ -1,0 +1,33 @@
+{
+ "run": "td_oneplus_gut_20261126_135038",
+ "burst_found": true,
+ "bursts": 1046,
+ "period_ms": 4.9,
+ "window_start_s": 5.5551,
+ "raw_pp_mv": 155.4931640625,
+ "raw_rms_mv": 13.9617280960083,
+ "band_khz": [
+  88.0,
+  104.0
+ ],
+ "band_burst_peak_mv": 18.944801330566406,
+ "finger_on_s": 5.2,
+ "level_on_off_mv": [
+  4.589472770690918,
+  1.172516942024231
+ ],
+ "scan_period_ms": 8.327670097351074,
+ "win_ms": 10.0,
+ "notch_hz": 91819.28634643555,
+ "band_floor_mv": 1.1019760370254517,
+ "release_start_s": 11.395,
+ "release_stretch_s": [
+  8.3,
+  14.5
+ ],
+ "filtered": true,
+ "touch_pp_mv": 56.24919128417969,
+ "touch_rms_mv": 4.434847831726074,
+ "release_pp_mv": 13.721109390258789,
+ "release_rms_mv": 1.4715240001678467
+}

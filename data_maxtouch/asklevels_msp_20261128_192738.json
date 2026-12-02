@@ -1,0 +1,61 @@
+{
+ "kind": "ask_levels",
+ "created": "20261128_192738",
+ "carrier_hz": 160339.36,
+ "carrier_asked_hz": 159585.0,
+ "carrier_n": 100,
+ "current_ma": 2.5,
+ "condition": null,
+ "firmware": "MspTRX msp1 - galvanic transmitter (MSP-EXP430FR5994, carrier P1.3 = 16 MHz / N, RX P3.0 = A12, ADG729 level switch SDA P7.0 / SCL P7.1: found at 0x44) smclk=16034896 Hz measured, crystal ok, watchdog 1 s, cw hold 60 s, last boot user",
+ "point": "A12 = E+ through 100 nF (MspTRX cap: fundamental of the equivalent-time record)",
+ "counts": [
+  2180.466844883931,
+  2189.750983665348,
+  1894.089183626874,
+  34.247914876686394
+ ],
+ "off_counts": 128.0,
+ "db": [
+  0.0,
+  0.03690485431990408,
+  -1.222981267694319,
+  -36.07830704004628
+ ],
+ "swing_vpp": [
+  2.784249084249084,
+  2.784249084249084,
+  2.672153846153846,
+  0.07127838827838827
+ ],
+ "estimate": {
+  "ze_ohm": 4426.71875,
+  "current_mapp": [
+   0.6289645314035558,
+   0.3683935112506541,
+   0.22423076923076926
+  ]
+ },
+ "clock": {
+  "smclk_hz": 16033936.0,
+  "measured": true,
+  "crystal": true,
+  "line": "# clk smclk=16033936 measured=1 fresh=1 nominal=16000000 crystal=1 nmin=8 nmax=16383 maxw=4096"
+ },
+ "ladder4_db": [
+  0.0,
+  0.0,
+  -1.2,
+  -40.0
+ ],
+ "amp_index4": [
+  0,
+  1,
+  2,
+  -1
+ ],
+ "warnings": [
+  "index 0 is not the strongest - check R1-R3 / the ADG729 1A-4A order (1A = R1 820 Ohm)",
+  "index 1 (2A, R2) at +0.0 dB, wanted -1.5..-7 dB",
+  "index 2 (3A, R3) at -1.2 dB, wanted >= 2.5 dB below index 1 and above -20 dB"
+ ]
+}

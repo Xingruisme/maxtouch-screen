@@ -67,7 +67,7 @@ def main():
         ST.state_axis(ax_b)
         PS.panel(ax_b, "b")
         for ax in (ax_a, ax_b):                     # eight category names across one column
-            ax.tick_params(axis="x", labelsize=PS.FS_TICK - 0.5)
+            ax.tick_params(axis="x", labelsize=PS.FS_TICK - 1.5)   # 5.5 pt: the sans type (2026-11-26) is wider than Times
         PS.top_legend(fig, [PS.key(STYLE[m]["color"], STYLE[m]["marker"], label=STYLE[m]["label"]) for m in MODS])
         name = f"fig_tablet_sites_states_{a.bps}bps"
         PS.save(fig, os.path.join(a.out, name))

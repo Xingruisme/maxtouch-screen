@@ -72,7 +72,7 @@ def main():
     plt.rcParams.update({"axes.labelsize": 10, "xtick.labelsize": 9, "ytick.labelsize": 9, "legend.fontsize": 9})
     fig, ax = PS.figure(2.7, 2.0)        # narrower than one column (user)
     xs = np.linspace(0, 26, 521)
-    ax.plot(xs, [ber_analytic(x) for x in xs], color=PS.INK, lw=PS.LW, label="Analytical", zorder=2)
+    ax.plot(xs, [ber_analytic(x) for x in xs], color=PS.INK, lw=PS.LW, label="Theoretical", zorder=2)
     ax.plot(snr, y_plot, ls="none", marker="o", ms=3.4, mfc=BLUE, mec="white", mew=0.35, color=BLUE,
             label="Measured", zorder=3)
 

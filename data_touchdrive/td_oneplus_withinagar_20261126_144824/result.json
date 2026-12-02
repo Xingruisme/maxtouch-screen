@@ -1,0 +1,55 @@
+{
+ "version": "touchdrive-1",
+ "truth_mode": "auto",
+ "truth_source": "prompts",
+ "timing_valid": false,
+ "tablet_reports": 0,
+ "tablet_reports_in_intervals": 0,
+ "tablet_reports_outside": 0,
+ "touch_intervals": [],
+ "blocks": 750,
+ "block_s": 0.02,
+ "touched_blocks": 0,
+ "untouched_blocks": 750,
+ "note": "not enough touched / untouched blocks for statistics - spectrum lines over the floor only",
+ "lines_all": [
+  {
+   "f_khz": 89.35546875,
+   "over_floor_db": 12.516557359547647
+  },
+  {
+   "f_khz": 95.703125,
+   "over_floor_db": 12.412676782880446
+  },
+  {
+   "f_khz": 88.37890625,
+   "over_floor_db": 12.380781041138249
+  },
+  {
+   "f_khz": 91.796875,
+   "over_floor_db": 12.360852585211735
+  },
+  {
+   "f_khz": 93.75,
+   "over_floor_db": 12.306233540337143
+  },
+  {
+   "f_khz": 86.42578125,
+   "over_floor_db": 12.090371478363693
+  },
+  {
+   "f_khz": 101.07421875,
+   "over_floor_db": 11.126816453242974
+  },
+  {
+   "f_khz": 102.5390625,
+   "over_floor_db": 10.524116000101378
+  }
+ ],
+ "run": "td_oneplus_withinagar_20261126_144824",
+ "slips": 0,
+ "chip": {
+  "evk_connected": false,
+  "note": "receiver-only control, EVK unplugged (no drive, no touch reports)"
+ }
+}

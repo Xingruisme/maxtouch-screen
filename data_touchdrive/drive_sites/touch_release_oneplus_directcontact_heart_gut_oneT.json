@@ -1,0 +1,89 @@
+{
+ "filtered": true,
+ "runs": {
+  "Direct contact": {
+   "run": "td_oneplus_directcontact_20261126_135826",
+   "burst_found": true,
+   "bursts": 1432,
+   "period_ms": 3.4000000000000004,
+   "window_start_s": 5.5169,
+   "raw_pp_mv": 456.8115234375,
+   "raw_rms_mv": 35.93558883666992,
+   "band_khz": [
+    88.0,
+    104.0
+   ],
+   "band_burst_peak_mv": 63.964111328125,
+   "finger_on_s": 6.800000000000001,
+   "level_on_off_mv": [
+    16.871959686279297,
+    0.5860835909843445
+   ],
+   "scan_period_ms": 8.327815055847168,
+   "win_ms": 8.327815055847168,
+   "notch_hz": 91774.94049072266,
+   "band_floor_mv": 0.6555766463279724,
+   "release_start_s": 12.745837,
+   "release_stretch_s": [
+    10.5,
+    15.0
+   ]
+  },
+  "Heart": {
+   "run": "td_oneplus_heart_20261126_133601",
+   "burst_found": true,
+   "bursts": 952,
+   "period_ms": 3.4000000000000004,
+   "window_start_s": 6.8245,
+   "raw_pp_mv": 191.748046875,
+   "raw_rms_mv": 19.875917434692383,
+   "band_khz": [
+    88.0,
+    104.0
+   ],
+   "band_burst_peak_mv": 22.256942749023438,
+   "finger_on_s": 4.6000000000000005,
+   "level_on_off_mv": [
+    5.625904083251953,
+    1.2760738134384155
+   ],
+   "scan_period_ms": 8.327665328979492,
+   "win_ms": 8.327665328979492,
+   "notch_hz": 91784.00039672852,
+   "band_floor_mv": 1.0706576108932495,
+   "release_start_s": 12.145837,
+   "release_stretch_s": [
+    9.4,
+    14.9
+   ]
+  },
+  "Gut": {
+   "run": "td_oneplus_gut_20261126_135038",
+   "burst_found": true,
+   "bursts": 1046,
+   "period_ms": 4.9,
+   "window_start_s": 5.5566,
+   "raw_pp_mv": 155.4931640625,
+   "raw_rms_mv": 14.649306297302246,
+   "band_khz": [
+    88.0,
+    104.0
+   ],
+   "band_burst_peak_mv": 18.944801330566406,
+   "finger_on_s": 5.2,
+   "level_on_off_mv": [
+    4.589472770690918,
+    1.172516942024231
+   ],
+   "scan_period_ms": 8.327670097351074,
+   "win_ms": 8.327670097351074,
+   "notch_hz": 91819.28634643555,
+   "band_floor_mv": 1.1019760370254517,
+   "release_start_s": 11.395837,
+   "release_stretch_s": [
+    8.3,
+    14.5
+   ]
+  }
+ }
+}

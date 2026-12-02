@@ -1,0 +1,74 @@
+{
+ "win_ms": 10.0,
+ "pre_ms": 2.0,
+ "filtered": {
+  "mxt": false,
+  "oneplus": true
+ },
+ "screens": {
+  "mxt": {
+   "Direct contact": {
+    "run": "td_directcontact_20261123_202615",
+    "burst_found": true,
+    "bursts": 1230,
+    "period_ms": 9.9,
+    "window_start_s": 3.0197,
+    "raw_pp_mv": 223.974609375,
+    "raw_rms_mv": 8.580594062805176,
+    "band_khz": [
+     5.0,
+     490.0
+    ],
+    "band_burst_peak_mv": 25.829933166503906,
+    "band_floor_mv": 3.0781517028808594
+   },
+   "Wrist": {
+    "run": "td_touch2_20261118_171250",
+    "burst_found": true,
+    "bursts": 7560,
+    "period_ms": 9.1,
+    "window_start_s": 1.201,
+    "raw_pp_mv": 74.9267578125,
+    "raw_rms_mv": 4.706915855407715,
+    "band_khz": [
+     5.0,
+     490.0
+    ],
+    "band_burst_peak_mv": 14.423856735229492,
+    "band_floor_mv": 3.399444341659546
+   },
+   "Ankle": {
+    "run": "td_touch_20261118_165506",
+    "burst_found": true,
+    "bursts": 5806,
+    "period_ms": 8.700000000000001,
+    "window_start_s": 14.4104,
+    "raw_pp_mv": 107.1533203125,
+    "raw_rms_mv": 5.638084411621094,
+    "band_khz": [
+     5.0,
+     490.0
+    ],
+    "band_burst_peak_mv": 16.84706687927246,
+    "band_floor_mv": 3.067638874053955
+   }
+  },
+  "oneplus": {
+   "Direct contact": {
+    "run": "td_oneplus_finger_20261126_123733",
+    "burst_found": true,
+    "bursts": 3092,
+    "period_ms": 3.2,
+    "window_start_s": 2.4559,
+    "raw_pp_mv": 41.0888671875,
+    "raw_rms_mv": 4.099483489990234,
+    "band_khz": [
+     88.0,
+     104.0
+    ],
+    "band_burst_peak_mv": 3.2467832565307617,
+    "band_floor_mv": 0.602245569229126
+   }
+  }
+ }
+}

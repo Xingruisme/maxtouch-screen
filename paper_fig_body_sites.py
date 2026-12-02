@@ -32,8 +32,8 @@ SITES = [("Back", "body_sweep_back2finger_20261026.json"),
          ("Knee", "body_sweep_knee2finger_20261026.json"),
          ("Ankle", "body_sweep_currents_20261026.json")]
 CARRIER_IDX = 1                                   # PEAKS[1] = 159.585 kHz, the carrier used in every BER run
-RC = {"font.family": "serif", "font.serif": ["Times New Roman", "Liberation Serif", "Nimbus Roman", "DejaVu Serif"],
-      "mathtext.fontset": "stix", "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none"}
+RC = {"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"],
+      "mathtext.fontset": "stixsans", "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none"}
 INK, GRID = "#1a1a1a", "#d9d9d9"
 CUR = {0.75: dict(color="#7fa6e0", marker="^", label="0.75 mA"),
        1.0: dict(color="#1f5fbf", marker="o", label="1 mA"),

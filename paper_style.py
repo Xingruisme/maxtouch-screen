@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-The shared look of the paper figures (paper_fig_*.py), after the figures of the Nature-family journals: Times New Roman
+The shared look of the paper figures (paper_fig_*.py), after the figures of the Nature-family journals: Arial / Helvetica (sans serif since 2026-11-26; Times New Roman before)
 type at 7-8 pt, bold 9 pt lowercase panel letters, 0.5 pt open axes with outward ticks, no grid, 1 pt data
 lines, filled markers with a thin white rim, thin range bars drawn under the markers, the single runs shown as small
 open dots where the axis can hold them, frameless legends. Sizes are in pt at print size: every figure is drawn at the
@@ -18,7 +18,9 @@ INK, INK2, RULE = "#1a1a1a", "#595959", "#cfcfcf"       # text and axes / second
 FS, FS_TICK, FS_PANEL = 8, 7, 9                         # axis labels / ticks and legends / panel letters
 LW_AX, LW, MS = 0.7, 1.2, 4.4
 DASH = (0, (3, 1.5))
-FONTS = ["Times New Roman", "Liberation Serif", "Nimbus Roman", "DejaVu Serif"]   # Liberation Serif = Times New Roman's metrics
+# sans serif since 2026-11-26 (Arial / Helvetica asked for; Times New Roman before). Liberation Sans has Arial's
+# metrics and is what this laptop has; a machine with Arial or Helvetica installed uses those
+FONTS = ["Arial", "Helvetica", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"]
 # colour follows the modulation in every figure (and the Fig. 1 call-out)
 STYLE = {"ook": dict(color="#1f5fbf", marker="o", label="OOK"),
          "fsk": dict(color="#00897b", marker="s", label="FSK")}
@@ -31,7 +33,7 @@ PATH = {"direct": dict(color="#555555", marker="D"), "back": dict(color="#D55E00
 def rc(scale=1.0):
     """rcParams of the look; scale > 1 for a figure drawn larger than it is printed"""
     s = scale
-    return {"font.family": "serif", "font.weight": "bold", "axes.labelweight": "bold", "axes.titleweight": "bold", "font.serif": FONTS, "mathtext.fontset": "stix", "mathtext.default": "regular",
+    return {"font.family": "sans-serif", "font.weight": "bold", "axes.labelweight": "bold", "axes.titleweight": "bold", "font.sans-serif": FONTS, "mathtext.fontset": "stixsans", "mathtext.default": "regular",
             "font.size": FS * s, "axes.labelsize": FS * s, "axes.titlesize": FS * s, "legend.fontsize": FS_TICK * s,
             "xtick.labelsize": FS_TICK * s, "ytick.labelsize": FS_TICK * s,
             "text.color": INK, "axes.labelcolor": INK, "axes.edgecolor": INK, "xtick.color": INK, "ytick.color": INK,

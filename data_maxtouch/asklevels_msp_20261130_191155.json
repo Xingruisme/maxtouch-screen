@@ -1,0 +1,47 @@
+{
+ "kind": "ask_levels",
+ "hardware_rev": "ladder-20261130",
+ "created": "20261130_191155",
+ "condition": "DRCT",
+ "carrier_hz": 160323.84,
+ "counts": [
+  1373.5168745247224,
+  923.6303143725543,
+  458.51855255357503,
+  4.780080770036794
+ ],
+ "db": [
+  0.0,
+  -3.446716419199139,
+  -9.529541732201398,
+  -49.16797528664402
+ ],
+ "swing_vpp": [
+  1.790179487179487,
+  1.2104029304029302,
+  0.6147912087912089,
+  0.040293040293040296
+ ],
+ "ladder4_db": [
+  0.0,
+  -3.4,
+  -9.5,
+  -40.0
+ ],
+ "scope_vpp": null,
+ "warnings": [],
+ "file": "asklevels_msp_20261130_191155.json",
+ "firmware": "MspTRX msp1 - galvanic transmitter (MSP-EXP430FR5994, carrier P1.3 = 16 MHz / N, RX P3.0 = A12, ADG729 level switch SDA P7.0 / SCL P7.1: found at 0x44) smclk=16031364 Hz measured, crystal ok, watchdog 1 s, cw hold 60 s, last boot user",
+ "carrier_n": 100,
+ "off_counts": 397.5,
+ "off_mean": 2089.404296875,
+ "design_db": [
+  0.0,
+  -3.5,
+  -9.5
+ ],
+ "scope_db": null,
+ "notes": [],
+ "levels_id": "22f14fdb",
+ "imported_from_text": true
+}

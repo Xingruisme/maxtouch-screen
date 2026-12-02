@@ -1,0 +1,10 @@
+<table border=1 cellspacing=0 cellpadding=4 style='border-collapse:collapse;font-family:sans-serif;font-size:12px'>
+<tr><th>scheme</th><th>bit/s</th><th>frame</th><th>raw BER</th><th>BER after FEC</th><th>SER</th><th>frames received</th><th>CRC pass</th><th>payload throughput</th></tr>
+<tr><td>4-ASK, nopre-2 blind decoder</td><td>30</td><td>i2o_r12_c8</td><td>775/3400 = 22.8 %</td><td>378/1700 = 22.2 %</td><td>563/1700 = 33.1 %</td><td>50/50 = 100 %</td><td>27/50 = 54 %</td><td>3.81 of 7.06 bit/s</td></tr>
+<tr><td>4-ASK, nopre-2 blind decoder</td><td>60</td><td>i2o_r12_c8</td><td>53/3400 = 1.56 %</td><td>0/1700 = 0 %</td><td>50/1700 = 2.94 %</td><td>50/50 = 100 %</td><td>50/50 = 100 %</td><td>14.12 of 14.12 bit/s</td></tr>
+<tr><td>4-ASK, nopre-2 blind decoder</td><td>90</td><td>i2o_r12_c8</td><td>226/3400 = 6.65 %</td><td>37/1700 = 2.18 %</td><td>208/1700 = 12.2 %</td><td>50/50 = 100 %</td><td>40/50 = 80 %</td><td>16.94 of 21.18 bit/s</td></tr>
+<tr><td>4-ASK, adapt-2 own sync (experimental)</td><td>30</td><td>i2o_r12_c8</td><td>-</td><td>-</td><td>-</td><td>0/50 = 0 %</td><td>0/50 = 0 %</td><td>0.00 of 7.06 bit/s</td></tr>
+<tr><td>4-ASK, adapt-2 own sync (experimental)</td><td>60</td><td>i2o_r12_c8</td><td>40/3400 = 1.18 %</td><td>0/1700 = 0 %</td><td>37/1700 = 2.18 %</td><td>50/50 = 100 %</td><td>50/50 = 100 %</td><td>14.12 of 14.12 bit/s</td></tr>
+<tr><td>4-ASK, adapt-2 own sync (experimental)</td><td>90</td><td>i2o_r12_c8</td><td>147/3400 = 4.32 %</td><td>11/1700 = 0.647 %</td><td>134/1700 = 7.88 %</td><td>50/50 = 100 %</td><td>47/50 = 94 %</td><td>19.91 of 21.18 bit/s</td></tr>
+</table>
+<p style='font-family:sans-serif;font-size:12px'>raw BER = code-bit errors before FEC, over the frames received; BER after FEC = info-bit errors of the frames received; SER = symbol errors (4-ASK: 2 states per symbol); frames received = frames the decoder returned / frames sent; CRC pass = frames with a correct CRC / frames sent; payload throughput = payload bits of the frames received without any bit error / time on air of all frames sent (max = every frame correct). A frame not received counts as an error in PER, not in the two BERs.</p>

@@ -39,14 +39,14 @@ import touch_drive_rx as T                                          # noqa: E402
 D = HERE / "data_touchdrive"
 OUT = D / "waveform"
 MV = 3300 / 4096
-# the text type of the paper figures (paper_style.py): Times, bold; the layout, sizes and wording of the figures stay
+# the text type of the paper figures (paper_style.py): Arial / Helvetica, bold; the layout, sizes and wording of the figures stay
 # drawn at the two-column width of the paper (7.16 in), so the text is 13-14 pt in print
 PRINT_SIZE = {"font.size": 14, "axes.labelsize": 14, "xtick.labelsize": 13, "ytick.labelsize": 13, "legend.fontsize": 13,
               "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
               "xtick.major.size": 2.5, "ytick.major.size": 2.5}
-PAPER_FONT = {"font.family": "serif", "font.serif": ["Times New Roman", "Liberation Serif", "Nimbus Roman", "DejaVu Serif"],
+PAPER_FONT = {"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"],
               "font.weight": "bold", "axes.labelweight": "bold", "axes.titleweight": "bold",
-              "mathtext.fontset": "stix", "pdf.fonttype": 42}
+              "mathtext.fontset": "stixsans", "pdf.fonttype": 42}
 F0_GUESS = 70.6e3
 # condition of each run as CORRECTED by the user (labels on disk are kept)
 RUNS = {

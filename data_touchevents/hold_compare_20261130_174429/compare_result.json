@@ -1,0 +1,252 @@
+{
+ "block_s": 3.0,
+ "guard_s": 1.0,
+ "device": "pad",
+ "sections": [
+  {
+   "recording": "hold_pad_direct_1A-4A_20261130_174019",
+   "section": 1,
+   "level": "off",
+   "start_s": 0.0,
+   "end_s": 8.371731519699097,
+   "used_s": 7.37,
+   "n_blocks": 2,
+   "whole": {
+    "touching": 100.0,
+    "multi": 0.0,
+    "downs": 0.0,
+    "lifts": 0.0,
+    "reports": 41.65535956580732,
+    "major": 15.36156351791531,
+    "pressure": 15.36156351791531,
+    "width": 16.285245901639342,
+    "jitter": 0.0,
+    "other": 0.0
+   },
+   "touch_starts": 0,
+   "lifts": 0
+  },
+  {
+   "recording": "hold_pad_direct_1A-4A_20261130_174019",
+   "section": 2,
+   "level": "1A",
+   "start_s": 8.371731519699097,
+   "end_s": 38.39724135398865,
+   "used_s": 28.03,
+   "n_blocks": 9,
+   "whole": {
+    "touching": 100.0,
+    "multi": 0.0,
+    "downs": 0.0,
+    "lifts": 0.0,
+    "reports": 44.02425972172672,
+    "major": 15.351701782820097,
+    "pressure": 15.351701782820097,
+    "width": 15.794165316045381,
+    "jitter": 0.0,
+    "other": 0.0
+   },
+   "touch_starts": 0,
+   "lifts": 0
+  },
+  {
+   "recording": "hold_pad_direct_1A-4A_20261130_174019",
+   "section": 3,
+   "level": "4A",
+   "start_s": 38.39724135398865,
+   "end_s": 68.4223084449768,
+   "used_s": 28.02,
+   "n_blocks": 9,
+   "whole": {
+    "touching": 100.0,
+    "multi": 0.0,
+    "downs": 0.0,
+    "lifts": 0.0,
+    "reports": 63.56174161313348,
+    "major": 14.97866367209433,
+    "pressure": 14.97866367209433,
+    "width": 15.577203818079731,
+    "jitter": 2.969565269684472,
+    "other": 0.0
+   },
+   "touch_starts": 0,
+   "lifts": 0
+  },
+  {
+   "recording": "hold_pad_direct_1A-4A_20261130_174019",
+   "section": 4,
+   "level": "off",
+   "start_s": 68.4223084449768,
+   "end_s": 90.06,
+   "used_s": 20.64,
+   "n_blocks": 6,
+   "whole": {
+    "touching": 100.0,
+    "multi": 0.0,
+    "downs": 0.0,
+    "lifts": 0.0,
+    "reports": 50.82364341085271,
+    "major": 14.972354623450906,
+    "pressure": 14.972354623450906,
+    "width": 15.117254528122022,
+    "jitter": 0.0,
+    "other": 0.0
+   },
+   "touch_starts": 0,
+   "lifts": 0
+  }
+ ],
+ "comparisons": {
+  "1A_vs_4A": {
+   "touching": {
+    "mean": 100.0,
+    "mean_ref": 100.0,
+    "diff": 0.0,
+    "p": 1.0
+   },
+   "downs": {
+    "mean": 0.0,
+    "mean_ref": 0.0,
+    "diff": 0.0,
+    "p": 1.0
+   },
+   "lifts": {
+    "mean": 0.0,
+    "mean_ref": 0.0,
+    "diff": 0.0,
+    "p": 1.0
+   },
+   "multi": {
+    "mean": 0.0,
+    "mean_ref": 0.0,
+    "diff": 0.0,
+    "p": 1.0
+   },
+   "reports": {
+    "mean": 43.77777777777778,
+    "mean_ref": 63.96296296296296,
+    "diff": -20.185185185185183,
+    "p": 0.00048024399513511097
+   },
+   "major": {
+    "mean": 15.38056447083693,
+    "mean_ref": 14.977589915637667,
+    "diff": 0.40297455519926295,
+    "p": 0.0014784647972275091
+   },
+   "width": {
+    "mean": 15.755911562047222,
+    "mean_ref": 15.522011487460933,
+    "diff": 0.23390007458628936,
+    "p": 0.5962416305866567
+   },
+   "pressure": {
+    "mean": 15.38056447083693,
+    "mean_ref": 14.977589915637667,
+    "diff": 0.40297455519926295,
+    "p": 0.0014784647972275091
+   },
+   "jitter": {
+    "mean": 0.0,
+    "mean_ref": 3.0817488465392184,
+    "diff": -3.0817488465392184,
+    "p": 0.37406279749088245
+   },
+   "other": {
+    "mean": 0.0,
+    "mean_ref": 0.0,
+    "diff": 0.0,
+    "p": 1.0
+   }
+  },
+  "off_vs_4A": {
+   "touching": {
+    "mean": 100.0,
+    "mean_ref": 100.0,
+    "diff": 0.0,
+    "p": 1.0
+   },
+   "downs": {
+    "mean": 0.0,
+    "mean_ref": 0.0,
+    "diff": 0.0,
+    "p": 1.0
+   },
+   "lifts": {
+    "mean": 0.0,
+    "mean_ref": 0.0,
+    "diff": 0.0,
+    "p": 1.0
+   },
+   "multi": {
+    "mean": 0.0,
+    "mean_ref": 0.0,
+    "diff": 0.0,
+    "p": 1.0
+   },
+   "reports": {
+    "mean": 47.583333333333336,
+    "mean_ref": 63.96296296296296,
+    "diff": -16.379629629629626,
+    "p": 0.0015631427396133276
+   },
+   "major": {
+    "mean": 15.066470024606588,
+    "mean_ref": 14.977589915637667,
+    "diff": 0.08888010896892062,
+    "p": 0.37038255861785274
+   },
+   "width": {
+    "mean": 15.606686568636022,
+    "mean_ref": 15.522011487460933,
+    "diff": 0.0846750811750887,
+    "p": 0.9625668449197862
+   },
+   "pressure": {
+    "mean": 15.066470024606588,
+    "mean_ref": 14.977589915637667,
+    "diff": 0.08888010896892062,
+    "p": 0.37038255861785274
+   },
+   "jitter": {
+    "mean": 0.0,
+    "mean_ref": 3.0817488465392184,
+    "diff": -3.0817488465392184,
+    "p": 0.4093954862099187
+   },
+   "other": {
+    "mean": 0.0,
+    "mean_ref": 0.0,
+    "diff": 0.0,
+    "p": 1.0
+   }
+  }
+ },
+ "recordings": [
+  {
+   "name": "hold_pad_direct_1A-4A_20261130_174019",
+   "tx_source": "hold_tx_pad_direct_1A-4A_20261130_174021.json",
+   "warn": [],
+   "note": "",
+   "seconds": 90.06,
+   "other_by_object": {},
+   "carrier_hz": 121500.0,
+   "clock": {
+    "offset_s": 1795013540.8654249,
+    "lines": 14010,
+    "latency_ms_median": 1.323103904724121,
+    "latency_ms_p99": 4.506871700286865,
+    "latency_ms_max": 39.376020431518555
+   }
+  }
+ ],
+ "levels": [
+  "1A",
+  "4A",
+  "off"
+ ],
+ "reference": "4A",
+ "folders": [
+  "data_touchevents/hold_pad_direct_1A-4A_20261130_174019"
+ ]
+}

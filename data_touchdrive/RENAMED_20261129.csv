@@ -1,0 +1,32 @@
+old_name,new_name,device,condition,what,capture_no,note
+max00015.csv,maxtouch_directcontact_1.csv,maxtouch,directcontact,one capture,1,
+max00016.csv,maxtouch_directcontact_2.csv,maxtouch,directcontact,one capture,2,
+max00013.csv,maxtouch_agar30cm_1.csv,maxtouch,agar30cm,one capture,1,
+max00014.csv,maxtouch_agar30cm_2.csv,maxtouch,agar30cm,one capture,2,
+SDS00014.csv,maxtouch_chest_1.csv,maxtouch,chest,one capture,1,recorded as 'heart' (electrode over the heart)
+SDS00015.csv,maxtouch_chest_2.csv,maxtouch,chest,one capture,2,recorded as 'heart' (electrode over the heart)
+SDS00012.csv,maxtouch_belly_1.csv,maxtouch,belly,one capture,1,recorded as 'gut'
+SDS00013.csv,maxtouch_belly_2.csv,maxtouch,belly,one capture,2,recorded as 'gut'
+max00017.csv,maxtouch_directcontact_zoom_1.csv,maxtouch,directcontact,zoom on one burst,1,
+max00018.csv,maxtouch_directcontact_zoom_2.csv,maxtouch,directcontact,zoom on one burst,2,
+SDS00006.csv,oneplus_directcontact_1.csv,oneplus,directcontact,one capture,1,
+SDS00007.csv,oneplus_directcontact_2.csv,oneplus,directcontact,one capture,2,
+SDS00003.csv,oneplus_agar30cm_1.csv,oneplus,agar30cm,one capture,1,
+SDS00004.csv,oneplus_agar30cm_2.csv,oneplus,agar30cm,one capture,2,
+SDS00005.csv,oneplus_agar30cm_3.csv,oneplus,agar30cm,one capture,3,
+SDS00008.csv,oneplus_chest_1.csv,oneplus,chest,one capture,1,recorded as 'heart' (electrode over the heart)
+SDS00009.csv,oneplus_chest_2.csv,oneplus,chest,one capture,2,recorded as 'heart' (electrode over the heart)
+SDS00010.csv,oneplus_belly_1.csv,oneplus,belly,one capture,1,recorded as 'gut'
+SDS00011.csv,oneplus_belly_2.csv,oneplus,belly,one capture,2,recorded as 'gut'
+oneplus00005.csv,oneplus_directcontact_zoom_1.csv,oneplus,directcontact,zoom on one burst,1,
+oneplus00006.csv,oneplus_directcontact_zoom_2.csv,oneplus,directcontact,zoom on one burst,2,
+T0019.CSV,maxtouch_ankle_tek.csv,maxtouch,ankle,one capture,1,"Tektronix DPO2014B capture of 2026-11-28 (x10 probe, 60 Hz background); '_tek' added 2026-11-29 when the T3DSO ankle captures arrived"
+T0019.PNG,maxtouch_ankle_tek.png,maxtouch,ankle,oscilloscope screenshot,1,"Tektronix DPO2014B capture of 2026-11-28 (x10 probe, 60 Hz background); '_tek' added 2026-11-29 when the T3DSO ankle captures arrived"
+T0019.SET,maxtouch_ankle_tek.set,maxtouch,ankle,oscilloscope settings,1,"Tektronix DPO2014B capture of 2026-11-28 (x10 probe, 60 Hz background); '_tek' added 2026-11-29 when the T3DSO ankle captures arrived"
+T0020.CSV,oneplus_ankle_tek.csv,oneplus,ankle,one capture,1,"Tektronix DPO2014B capture of 2026-11-28 (x10 probe, 60 Hz background); '_tek' added 2026-11-29 when the T3DSO ankle captures arrived"
+T0020.PNG,oneplus_ankle_tek.png,oneplus,ankle,oscilloscope screenshot,1,"Tektronix DPO2014B capture of 2026-11-28 (x10 probe, 60 Hz background); '_tek' added 2026-11-29 when the T3DSO ankle captures arrived"
+T0020.SET,oneplus_ankle_tek.set,oneplus,ankle,oscilloscope settings,1,"Tektronix DPO2014B capture of 2026-11-28 (x10 probe, 60 Hz background); '_tek' added 2026-11-29 when the T3DSO ankle captures arrived"
+SDS00001.csv,maxtouch_ankle_1.csv,maxtouch,ankle,one capture,1,"T3DSO1302A, 28 ms at 1 MS/s, recorded 2026-11-29 about 17:00 (USB stick); the oscilloscope reused these numbers - the SDS00003 / 04 of 2026-11-26 are oneplus_agar30cm_1 / _2"
+SDS00002.csv,maxtouch_ankle_2.csv,maxtouch,ankle,one capture,2,"T3DSO1302A, 28 ms at 1 MS/s, recorded 2026-11-29 about 17:00 (USB stick); the oscilloscope reused these numbers - the SDS00003 / 04 of 2026-11-26 are oneplus_agar30cm_1 / _2"
+SDS00003.csv,oneplus_ankle_1.csv,oneplus,ankle,one capture,1,"T3DSO1302A, 28 ms at 1 MS/s, recorded 2026-11-29 about 17:00 (USB stick); the oscilloscope reused these numbers - the SDS00003 / 04 of 2026-11-26 are oneplus_agar30cm_1 / _2"
+SDS00004.csv,oneplus_ankle_2.csv,oneplus,ankle,one capture,2,"T3DSO1302A, 28 ms at 1 MS/s, recorded 2026-11-29 about 17:00 (USB stick); the oscilloscope reused these numbers - the SDS00003 / 04 of 2026-11-26 are oneplus_agar30cm_1 / _2"

@@ -1,0 +1,17 @@
+Renamed 2026-12-01 ~20:05 at the user's request: this session was NOT an interference session.
+label 'ankle_sittingstill_interference_noil' -> 'ankle_sittingstill_noil' (folder names, meta.json args.label, run names in results / summary / frames).
+condition unchanged: it was already 'ankle_sittingstill'. Data (capture.npz, tx_seq.npz) untouched.
+The TX laptop's log (asktx_..._interference_noil_*.json) is on the other laptop and still has the old label.
+
+  stent_trx_ankle_sittingstill_interference_noil_ask4_15baud_c0_20261201_194326/meta.json: 1 replaced
+  stent_trx_ankle_sittingstill_interference_noil_ask4_15baud_c0_20261201_194326/result_nopre2.json: 1 replaced
+stent_trx_ankle_sittingstill_interference_noil_ask4_15baud_c0_20261201_194326 -> stent_trx_ankle_sittingstill_noil_ask4_15baud_c0_20261201_194326
+  stent_trx_ankle_sittingstill_interference_noil_ask4_30baud_c0_20261201_194443/meta.json: 1 replaced
+  stent_trx_ankle_sittingstill_interference_noil_ask4_30baud_c0_20261201_194443/result_nopre2.json: 1 replaced
+stent_trx_ankle_sittingstill_interference_noil_ask4_30baud_c0_20261201_194443 -> stent_trx_ankle_sittingstill_noil_ask4_30baud_c0_20261201_194443
+  stent_trx_ankle_sittingstill_interference_noil_ask4_45baud_c0_20261201_194551/meta.json: 1 replaced
+  stent_trx_ankle_sittingstill_interference_noil_ask4_45baud_c0_20261201_194551/result_nopre2.json: 1 replaced
+stent_trx_ankle_sittingstill_interference_noil_ask4_45baud_c0_20261201_194551 -> stent_trx_ankle_sittingstill_noil_ask4_45baud_c0_20261201_194551
+  askber_ankle_sittingstill_interference_noil_20261201_194551/frames.csv: 291 replaced
+  askber_ankle_sittingstill_interference_noil_20261201_194551/summary.json: 6 replaced
+askber_ankle_sittingstill_interference_noil_20261201_194551 -> askber_ankle_sittingstill_noil_20261201_194551

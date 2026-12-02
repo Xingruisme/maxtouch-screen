@@ -1,0 +1,52 @@
+{
+ "kind": "ask_levels",
+ "created": "20261130_185159",
+ "carrier_hz": 160313.64,
+ "carrier_asked_hz": 159585.0,
+ "carrier_n": 100,
+ "current_ma": 2.5,
+ "condition": "agar",
+ "firmware": "MspTRX msp1 - galvanic transmitter (MSP-EXP430FR5994, carrier P1.3 = 16 MHz / N, RX P3.0 = A12, ADG729 level switch SDA P7.0 / SCL P7.1: found at 0x44) smclk=16031544 Hz measured, crystal ok, watchdog 1 s, cw hold 60 s, last boot user",
+ "point": "A12 = E+ through 100 nF (MspTRX cap: fundamental of the equivalent-time record)",
+ "counts": [
+  1374.8753194880421,
+  916.330784306017,
+  462.87221007534185,
+  7.421048269400375
+ ],
+ "off_counts": 40.0,
+ "db": [
+  0.0,
+  -3.524220779185992,
+  -9.456044171679922,
+  -45.355961191107774
+ ],
+ "swing_vpp": [
+  1.7736996336996336,
+  1.1862271062271061,
+  0.606007326007326,
+  0.033402930402930256
+ ],
+ "estimate": null,
+ "clock": {
+  "smclk_hz": 16031364.0,
+  "measured": true,
+  "crystal": true,
+  "line": "# clk smclk=16031364 measured=1 fresh=1 nominal=16000000 crystal=1 nmin=8 nmax=16383 maxw=4096"
+ },
+ "ladder4_db": [
+  0.0,
+  -3.5,
+  -9.5,
+  -40.0
+ ],
+ "amp_index4": [
+  0,
+  1,
+  2,
+  -1
+ ],
+ "warnings": [
+  "max level 1.77 Vpp is at or above the ladder's open-circuit 1.64 Vpp (Ra 1000 Ohm): the electrodes are not in the medium - put them where they will be in the run"
+ ]
+}
