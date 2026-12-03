@@ -64,10 +64,14 @@ static void     step_clear(void) { ccifg = false; }
 static void     step_at(uint16_t t) { cmp16 = t; last_checked = vnow(); }
 static uint8_t  step_pending(void) { return ccifg; }
 static void     step_force(void) { ccifg = true; match_tick = vnow(); }
-static void carrier_period(uint16_t n) { sim_n = n; logev("carrier_period", n); }
-static void carrier_start(uint16_t n) { sim_n = n; logev(dry_flag() ? "carrier_start_dry" : "carrier_start", n); }
-static void carrier_stop(uint8_t low) { sim_n = 0; logev("carrier_stop", low); }
-static void carrier_gate(uint8_t off) { logev("carrier_gate", off); }
+static uint16_t duty_high(uint16_t n);           // (the firmware's, rev 4 'duty')
+static uint16_t sim_high = 0;                    // high time of the running carrier [ticks]
+static uint8_t  sim_gated = 0;                   // carrier off the pin (gate / offmode)
+static void carrier_period(uint16_t n) { sim_n = n; sim_high = duty_high(n); logev("carrier_period", n); logev("carrier_high", sim_high); }
+static void carrier_duty(uint16_t n) { sim_high = duty_high(n); logev("carrier_high", sim_high); }
+static void carrier_start(uint16_t n) { sim_n = n; sim_high = duty_high(n); sim_gated = 0; logev(dry_flag() ? "carrier_start_dry" : "carrier_start", n); logev("carrier_high", sim_high); }
+static void carrier_stop(uint8_t low) { sim_n = 0; sim_gated = 0; logev("carrier_stop", low); }
+static void carrier_gate(uint8_t off) { sim_gated = off; logev("carrier_gate", off); }
 static uint8_t i2c_write(uint8_t addr, uint8_t b) {
   if (!sim_adg || addr != 0x44) return 0;
   sim_byte = b; logev("adg", b, true);
@@ -93,9 +97,11 @@ static void hw_cap(uint16_t *buf, uint16_t n) {  // a square carrier at the ADC 
     }
     return;
   }
-  for (uint16_t k = 0; k < n; k++) {
+  if (sim_gated) half = 0;                       // carrier off the pin: nothing at E+
+  for (uint16_t k = 0; k < n; k++) {             // pulse train, high for sim_high of sim_n ticks, AC-coupled
     uint16_t ph = sim_n ? (uint16_t)(rand() % sim_n) : 0;
-    double v = 2048 + (sim_n ? (((ph + 17) % sim_n) < sim_n / 2 ? half : -half) : 0);
+    double D = sim_n ? (double)sim_high / sim_n : 0.5;
+    double v = 2048 + (sim_n ? 2 * half * ((((ph + 17) % sim_n) < sim_high ? 1.0 : 0.0) - D) : 0);
     v += 3.0 * ((rand() % 2001) / 1000.0 - 1.0) + 3.0 * ((rand() % 2001) / 1000.0 - 1.0);
     buf[2 * k] = ph; buf[2 * k + 1] = (uint16_t)lround(v);
   }

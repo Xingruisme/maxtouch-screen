@@ -151,6 +151,10 @@ class MspTX(STX.StentTX):
             info["offmode"] = self.offmode(0)
         except Exception:                       # firmware from before 2026-11-28 evening: no such command
             info["offmode"] = None
+        try:                                    # and from the 50 % square wave (rev 4 'duty'; older firmware: always 50 %)
+            info["duty"] = self.duty(0)
+        except Exception:
+            info["duty"] = None
         return info
 
     def offmode(self, on):
@@ -161,6 +165,22 @@ class MspTX(STX.StentTX):
         if got != int(bool(on)):
             raise RuntimeError(f"MspTRX did not take offmode {int(bool(on))}: {s}")
         return got
+
+    def duty(self, ticks):
+        """rev 4: high time of the carrier [SMCLK ticks], 0 = 50 %. -> dict(t, n, high) as the board reports it"""
+        s = self.ask(f"duty {int(ticks)}", r"^# duty", timeout=1.0)
+        if "refused" in s or "t=" not in s:
+            raise RuntimeError(f"MspTRX did not take duty {int(ticks)}: {s}")
+        d = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", s)}
+        if d["t"] != int(ticks):
+            raise RuntimeError(f"MspTRX did not take duty {int(ticks)}: {s}")
+        return d
+
+    def gate(self, off):
+        """rev 4, during cw: 1 = carrier off the pin (timer runs on), 0 = back"""
+        s = self.ask(f"gate {int(bool(off))}", r"^# gate", timeout=1.0)
+        if s.split()[-1] != str(int(bool(off))):
+            raise RuntimeError(f"MspTRX did not take gate {int(bool(off))}: {s}")
 
     def clock(self):
         """the RC clock against the crystal (the firmware measures it again unless something is being sent)"""

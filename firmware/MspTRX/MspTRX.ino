@@ -51,6 +51,15 @@
     fs   fs hold <s>   fs hang     fail-safe status / cw hold time / test: stop the main loop (the watchdog resets)
     wave, psk, mono, pb*   answered so that an old tool gets a clear refusal
 
+  REV 4 (2026-12-03): CARRIER DUTY CYCLE, for amplitude sweeps between the four switch levels. NOT RUN ON HARDWARE YET
+  (PC simulation only). Nothing changes for a tool that does not use it: the default is the 50 % of rev 2 / 3, and
+  msp_tx.MspTX.configure sets 'duty 0' at every tool start.
+    duty [ticks]    high time of the square wave in SMCLK ticks (1 .. N-1), 0 = half the period (default). Applies at
+                    once to a running carrier and to every carrier started later (cw and schedules) until 'duty 0'.
+                    The 1st harmonic (the carrier) scales as sin(pi x ticks / N): N = 100 (160 kHz): 1 tick = -30 dB,
+                    2 = -24, 5 = -16, 10 = -10, 25 = -3, 50 = 0 dB. -> "# duty t=<ticks> n=<N> high=<ticks used>"
+    gate 0|1        during cw only: 1 takes the carrier off the pin (P1.3 high-impedance, the timer runs on, the
+                    switch stays where it is) - the gaps of a host-timed amplitude sweep; 0 puts it back at once.
   REV 3 (2026-11-29): TOUCH LISTENER 'td' - receive only, for the touch-triggered link. NOT RUN ON HARDWARE YET
   (compiled, PC simulation, and its arithmetic checked sample by sample against msp_touch_rx.py's model).
     td on [f0_hz]   listen for the tablet's drive signal (default 70600 Hz) at the receive pin A12; nothing is driven:
@@ -180,6 +189,8 @@ static uint8_t  off_mode = 0;           /* 'offmode 1' (sweeps, 2026-11-28): a w
                                            THE PIN (P1.3 high-impedance, timer running on) - a true off. 0 (default,
                                            OOK / ASK frames): only the switch goes to VREF, about -36 dB stays at E+ */
 static uint8_t  gated = 0;              /* the pin is off in this way right now */
+static uint16_t duty_t = 0;             /* rev 4 'duty': high time of the carrier [SMCLK ticks], 0 = half the period */
+static uint16_t duty_high(uint16_t n) { return (duty_t && n > 1) ? (duty_t < n ? duty_t : (uint16_t)(n - 1)) : (uint16_t)(n >> 1); }
 static uint8_t  i2c_why = 0;            /* where the last failed write stopped: 1 bus busy, 2 no START, 3 address not
                                            acknowledged, 4 time-out waiting for the byte to leave, 5 STOP never came,
                                            6 byte not acknowledged */
@@ -244,8 +255,10 @@ static void     step_at(uint16_t t) { TA0CCR0 = t; }
 static uint8_t  step_pending(void) { return (TA0CCTL0 & CCIFG) != 0; }
 static void     step_force(void) { TA0CCTL0 |= CCIFG; }
 
-/* carrier on P1.3 = TA1.2, reset/set: high for the first N / 2 ticks of each period (N odd: 0.5 tick short of 50 %) */
-static void carrier_period(uint16_t n) { TA1CCR0 = n - 1; TA1CCR2 = n >> 1; }
+/* carrier on P1.3 = TA1.2, reset/set: high for the first N / 2 ticks of each period (N odd: 0.5 tick short of 50 %);
+   rev 4: high for duty_high(N) ticks ('duty') */
+static void carrier_period(uint16_t n) { TA1CCR0 = n - 1; TA1CCR2 = duty_high(n); }
+static void carrier_duty(uint16_t n) { TA1CCR2 = duty_high(n); }   /* running carrier: the next period has it */
 static void carrier_start(uint16_t n) {
   TA1CTL = MC__STOP;
   carrier_period(n);
@@ -876,6 +889,7 @@ static void help(void) {
   ps("  sclr   sseg <step_us> <reps> <n>   sw <w1> <w2> ...   sinfo   sgo [delay_ms]   sstop   sstat\n");
   ps("  idle open|load   adg [hex byte]   i2c   dry 0|1   offmode 0|1   cap [n]   fs   fs hold <s>   fs hang\n");
   ps("  td on [f0_hz] | off | m | piece | thr | deb | hold | rep   touch listener (receive only), rev 3\n");
+  ps("  duty [ticks] (0 = 50 %)   gate 0|1 (cw only: carrier off the pin)   amplitude sweeps, rev 4\n");
 }
 static void sinfo(void) {
   uint64_t tot = 0; uint32_t ev = 0, cs = wsum; uint8_t k;
@@ -896,7 +910,7 @@ static void sstat(void) {
   pkv(" late_max=", late_max); pkv(" late_n=", late_n);
   ps(" sps=0 wave=square psk_us=0 psk_n=0 psk_mode=off psk_src=prbs"); pkv(" amp=", cw_amp);
   ps(" adg=0x"); px(cur_adg, 2); pkv(" adg_err=", adg_err); pkv(" dry=", dry); pkv(" offmode=", off_mode);
-  ps(" fw=" FW_TAG " rev=3"); pkv(" n=", cur_n); ps(" hz="); phz(cur_n); pkv(" smclk=", smclk_hz);
+  ps(" fw=" FW_TAG " rev=4"); pkv(" duty=", duty_t); pkv(" n=", cur_n); ps(" hz="); phz(cur_n); pkv(" smclk=", smclk_hz);
   pkv(" rx_lost=", rx_lost); pc('\n');
 }
 static void fs_line(void) {
@@ -1017,7 +1031,7 @@ static void td_status(void) {
   pkv(" thr=", td_onq); pc('/'); pu(td_offq); pkv(" deb=", td_onb); pc('/'); pu(td_offb); pkv(" hold=", td_holdb);
   pkv(" rep=", td_rep); pkv(" state=", td_state); pkv(" base=", td_base); pkv(" blocks=", td_blocks);
   pkv(" late=", td_late); pkv(" sat=", td_sat); pkv(" drop=", td_drop); pkv(" adc_to=", td_adcto);
-  ps(" adg=0x"); px(cur_adg, 2); ps(" rev=3\n");
+  ps(" adg=0x"); px(cur_adg, 2); ps(" rev=4\n");
 }
 static void td_stop(void) {
   if (!td_on) return;
@@ -1179,6 +1193,23 @@ static void handle_line(char *l) {
   if (is_cmd(l, "dry")) {
     if (*arg) { dry = 0; output_off(); num(arg, &v, &ok); dry = (ok && v) ? 1 : 0; adg_main(adg_idle); }
     pkv("# dry ", dry); pc('\n');
+    return;
+  }
+  if (is_cmd(l, "duty")) {                       /* rev 4: high time of the carrier, also while one is running */
+    num(arg, &v, &ok);
+    if (*arg) {
+      if (!ok || v > N_MAX) { ps("# duty: refused (0 = 50 %, or 1-16383 ticks)\n"); return; }
+      duty_t = (uint16_t)v;
+      if (cur_n) carrier_duty(cur_n);            /* gated too: the timer runs on, the pin gets it when it comes back */
+    }
+    pkv("# duty t=", duty_t); pkv(" n=", cur_n); pkv(" high=", cur_n ? duty_high(cur_n) : 0); pc('\n');
+    return;
+  }
+  if (is_cmd(l, "gate")) {                       /* rev 4: during cw, the carrier off the pin and back */
+    num(arg, &v, &ok);
+    if (!cw_on) { ps("# gate: refused (only during cw)\n"); return; }
+    if (*arg && ok) { carrier_gate(v ? 1 : 0); gated = v ? 1 : 0; }
+    pkv("# gate ", gated); pc('\n');
     return;
   }
   if (is_cmd(l, "wave")) { ps("# wave square - the timer output is a square wave, nothing else on this board\n"); return; }

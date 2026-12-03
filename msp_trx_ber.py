@@ -87,6 +87,15 @@ in the gaps, and the panel's ladder in dB re MAX next to the E+ ladder of the ne
    python msp_trx_ber.py resp-plan | resp-synth | resp-analyse data_maxtouch/mspresp_<label>_<time>
    [--resp-hold 4] [--resp-gap 2] [--resp-reps 2] [--resp-trim 0.5] [--top 4] [--carrier 159585]
    both laptops must show the same response id; output data_maxtouch/mspresp_<label>_<time>/ (result.png, levels.csv)
+AMPLITUDE SWEEP (2026-12-03, NEEDS FIRMWARE REV 4 'duty' / 'gate'; the MSP counterpart of wavegen_response.py with many
+amplitudes): the carrier's duty cycle at MAX / MID / MIN steps the 160 kHz component through --dsweep-db (default 0 to
+-40 dB in 2.5 dB), the carrier off the pin between the amplitudes; the transmitter measures each amplitude at A12:
+   python msp_trx_ber.py dsweep-rx --label agar --condition agar    maXTouch laptop: Enter, then START TX NOW
+   python msp_trx_ber.py dsweep-tx --label agar --condition agar    MSP laptop: Enter after START TX NOW; at the end
+                                                                    it prints a 'dsweep-import' line for the other laptop
+   python msp_trx_ber.py dsweep-import <text>; dsweep-analyse data_maxtouch/mspdsweep_<label>_<time>   (x axis in Vpp)
+   python msp_trx_ber.py dsweep-run | dsweep-plan | dsweep-synth    one laptop / the plan / simulated panel
+   [--dsweep-db 0:-40:2.5] [--dsweep-hold 3] [--dsweep-gap 1.5] [--dsweep-reps 2]; both laptops show the same sweep id
 --current-ma: optional. For the record only: the tool writes the circuit's short-circuit bound (3.3 mApp at MAX) and,
 if given, the declared value next to it; neither is a safety statement.
 Output: run folders data_maxtouch/stent_trx_<label>_{ook,ask2,ask4,fsk}_<baud>baud_c<k>_<time>/ (meta.json: plan with
@@ -605,7 +614,7 @@ def resolve_ladder(a, need):
                             firmware=L.get("firmware"), notes=L.get("notes"))
                 print("levels: " + describe_levels(L))
                 age = (datetime.datetime.now() - datetime.datetime.strptime(L["created"], "%Y%m%d_%H%M%S")).total_seconds()
-                if a.cmd in ("run", "rx", "tx", "resp-tx", "resp-rx", "resp-run"):
+                if a.cmd in ("run", "rx", "tx", "resp-tx", "resp-rx", "resp-run", "dsweep-tx", "dsweep-rx", "dsweep-run"):
                     if a.condition and L.get("condition") and a.condition != L["condition"]:
                         print(f"  ** the levels were measured in condition {L['condition']!r}, this session is "
                               f"{a.condition!r} - measure them again in this set-up if anything at the electrodes changed **")
@@ -792,13 +801,18 @@ def resp_find_start(t, X, t_prompt, cells, ladder, window, d0=0.0):
     """start of the staircase from the recording: the carrier's phase is new at every scan, so it shows as scan-to-
     scan scatter; its power on the 4 most active nodes, averaged per cell, is correlated with the staircase's level
     template over [t_prompt + d0, t_prompt + window] in 5 ms steps. -> (start, correlation, nodes)"""
+    return find_start_tmpl(t, X, t_prompt, [0.0 if k is None else 10 ** (ladder[k] / 20) for k in cells], window, d0)
+
+
+def find_start_tmpl(t, X, t_prompt, amps, window, d0=0.0):
+    """resp_find_start with the expected amplitude of every RESP_STEP_US cell given (0 = carrier off)"""
     tm = 0.5 * (t[1:] + t[:-1])
     P = np.diff(X.astype(float), axis=0) ** 2 / 2
     nodes = np.argsort(-P[tm > t_prompt].mean(axis=0))[:4]
     cs = np.concatenate([[0.0], np.cumsum(P[:, nodes].mean(axis=1))])
-    tmpl = np.array([0.0 if k is None else 10 ** (ladder[k] / 20) for k in cells])
-    tmpl -= tmpl.mean()
-    edges = np.arange(len(cells) + 1) * RESP_STEP_US / 1e6
+    tmpl = np.array(amps, float)
+    tmpl = tmpl - tmpl.mean()
+    edges = np.arange(len(tmpl) + 1) * RESP_STEP_US / 1e6
     best = (-np.inf, t_prompt)
     for d in np.arange(d0, window, 0.005):
         idx = np.searchsorted(tm, t_prompt + d + edges)
@@ -1119,6 +1133,528 @@ def resp_synth(a):
         true_tau=tau, synthetic_screen_db=screen)))
 
 
+# ================================================================ dsweep-*: amplitude sweep by the carrier's duty cycle
+# (2026-12-03, firmware rev 4) The panel's response against the carrier amplitude at many amplitudes, as in
+# wavegen_response.py, with the MSP board: a pulse train high for t of N ticks carries sin(pi t / N) of the 50 %
+# square wave's 160 kHz component, so the duty cycle at MAX / MID / MIN covers 0 .. -40 dB in small steps. Host-timed
+# (the board's 'cw' + 'duty' + 'gate'), the carrier off the pin between the points; the transmitter measures every
+# point's 160 kHz component at A12 while it is on; the maXTouch laptop finds the start as in resp-*.
+DS_TOOL = "msp-dsweep-1"
+DS_SETTLE = 0.6                                 # s after a point starts before the A12 capture
+DS_MIN_TICKS = 5                                # wider pulses preferred: below ~5 ticks (0.3 us) the edges matter
+DS_CAPS = 3                                     # 'cap 512' per amplitude, fitted together (~0.35 s each)
+
+
+def ds_fit(caps):
+    """160 kHz component [counts] of A12 from cap records [(phase ticks, sample, N)]: the samples averaged per tick of
+    the carrier period, then the first DFT bin of that one period - exact for any pulse shape. (carrier_fit's sine fit
+    leaks the pulse train's harmonics when the phases are not evenly covered: +-2 dB at 3 % duty in the simulation;
+    this estimate: 0.02 dB.) Ticks never sampled are interpolated; coverage = the fraction sampled."""
+    N = caps[0][2]
+    if not N:
+        return dict(amp=0.0, coverage=0.0, n=int(sum(len(c[1]) for c in caps)), period=0)
+    ph = np.concatenate([c[0] for c in caps]).astype(int) % N
+    v = np.concatenate([c[1] for c in caps]).astype(float)
+    sm, cn = np.bincount(ph, v, N), np.bincount(ph, None, N)
+    have = cn > 0
+    m = np.full(N, np.nan)
+    m[have] = sm[have] / cn[have]
+    if not have.all():
+        i = np.arange(N)[have]
+        m = np.interp(np.arange(N), np.r_[i - N, i, i + N], np.r_[m[have], m[have], m[have]])
+    return dict(amp=float(2 * abs(np.fft.fft(m)[1]) / N), coverage=float(have.mean()), n=int(len(v)), period=int(N),
+                sine_fit_amp=MTX.carrier_fit(ph, v, N)["amp"])
+
+
+def ds_points(a):
+    """-> [(level, ticks, model dB)], weakest first, for the targets --dsweep-db start:stop:step [dB re MAX at 50 %].
+    Model = the ladder's DESIGN dB + 20 log10 sin(pi t / N), N nominal: the same on both laptops whatever their
+    levels files and clocks. Per target: the highest level whose pulse is at least DS_MIN_TICKS wide within 0.6 dB,
+    else the nearest of all. The real amplitudes are measured at A12 during the sweep."""
+    try:
+        d0, d1, st = [float(x) for x in a.dsweep_db.split(":")]
+        assert st > 0 and d0 >= d1
+    except (ValueError, AssertionError):
+        raise SystemExit("--dsweep-db start:stop:step [dB re MAX at 50 %], start >= stop, step > 0, e.g. 0:-40:2.5") from None
+    n = MTX.n_of_hz(a.carrier)
+    cand = [(k, t, float(DESIGN_DB[k] + 20 * np.log10(np.sin(np.pi * t / n)))) for k in range(3)
+            for t in range(1, n // 2 + 1)]
+    out = []
+    for target in d0 - st * np.arange(int(round((d0 - d1) / st)) + 1):
+        good = [q for q in cand if abs(q[2] - target) <= 0.6 and q[1] >= DS_MIN_TICKS]
+        c = min(good, key=lambda q: (q[0], abs(q[2] - target))) if good else min(cand, key=lambda q: abs(q[2] - target))
+        if abs(c[2] - target) <= st / 2 + 0.6 and all(abs(c[2] - q[2]) >= min(1.0, st / 2) for q in out):
+            out.append(c)
+    if len(out) < 2:
+        raise SystemExit("--dsweep-db: fewer than 2 amplitudes")
+    return sorted(out, key=lambda q: q[2])
+
+
+def ds_layout(a):
+    """-> (points, segs, cell amplitudes, sweep id). segs: dict(point index or None = gap, rep, t0, t1) [s from the
+    start]; a gap first, then every point followed by a gap; odd repetitions strongest first"""
+    pts = ds_points(a)
+    Ts = RESP_STEP_US / 1e6
+    hold, gap = a.dsweep_hold / Ts, a.dsweep_gap / Ts
+    if abs(hold - round(hold)) > 1e-6 or abs(gap - round(gap)) > 1e-6 or round(hold) < 6 or round(gap) < 4:
+        raise SystemExit(f"--dsweep-hold (>= 1.5 s) / --dsweep-gap (>= 1 s): multiples of {Ts:g} s")
+    if a.resp_trim < 0 or 2 * a.resp_trim + 0.5 > min(a.dsweep_hold, a.dsweep_gap):
+        raise SystemExit(f"--resp-trim {a.resp_trim:g}: at least 0.5 s of every point and gap must remain")
+    if a.dsweep_measure and a.dsweep_hold < DS_SETTLE + 0.5 * DS_CAPS + 0.5:
+        raise SystemExit(f"--dsweep-hold: at least {DS_SETTLE + 0.5 * DS_CAPS + 0.5:g} s for the A12 captures "
+                         "(or --no-dsweep-measure)")
+    hold, gap = int(round(hold)), int(round(gap))
+    segs, amps = [], []
+
+    def add(i, n, rep):
+        segs.append(dict(point=i, rep=rep, t0=len(amps) * Ts, t1=(len(amps) + n) * Ts))
+        amps.extend([0.0 if i is None else float(10 ** (pts[i][2] / 20))] * n)
+    add(None, gap, 0)
+    for r in range(max(a.dsweep_reps, 1)):
+        for i in (range(len(pts)) if r % 2 == 0 else range(len(pts) - 1, -1, -1)):
+            add(i, hold, r)
+            add(None, gap, r)
+    sid = hashlib.sha256(json.dumps([DS_TOOL, RESP_STEP_US, a.carrier, pts, [(s["point"], s["t0"], s["t1"]) for s in segs]],
+                                    default=float).encode()).hexdigest()[:8]
+    return pts, segs, amps, sid
+
+
+def ds_show(a, pts, segs, sid):
+    n = MTX.n_of_hz(a.carrier)
+    tot = segs[-1]["t1"]
+    print(f"duty-cycle amplitude sweep: carrier {a.carrier:g} Hz (16 MHz / {n} nominal), {len(pts)} amplitudes x "
+          f"{a.dsweep_reps} (odd repetitions strongest first), {a.dsweep_hold:g} s each, {a.dsweep_gap:g} s carrier off "
+          f"the pin between; {tot:.0f} s on air")
+    print("  amplitudes (model, dB re MAX at 50 %): " + "  ".join(f"{q[2]:+.1f} ({LEVEL_NAME[q[0]].split()[0]} {q[1]}/{n})"
+                                                             for q in pts))
+    print(f"sweep id {sid}  (dsweep-tx and dsweep-rx must show the same id)")
+    return tot
+
+
+def ds_open(a):
+    need_current(a)
+    tx, info = open_board(a)
+    if info.get("duty") is None:
+        tx.off(); tx.close()
+        raise SystemExit("this MspTRX firmware has no 'duty' (rev 4): flash firmware/MspTRX/build/MspTRX_rev4.hex first")
+    return tx, info
+
+
+def ds_play(tx, a, pts, segs, t0, log, stop):
+    """the sweep on the board, host-timed from t0 (this laptop's clock). Gaps: the carrier off the pin; the next
+    point's level and duty are set during the gap, so only 'gate 0' falls on the point's start."""
+    n_nom = MTX.n_of_hz(a.carrier)
+    tx.level(3)                                 # cw starts on VREF, then off the pin
+    tx.duty(0)
+    r = tx.tone(a.carrier)
+    if not r.startswith("# cw ") or "bad" in r:
+        raise RuntimeError(f"cw refused: {r}")
+    tx.gate(1)
+    log["cw"] = r
+    meas, ev = [], []
+    try:
+        for j, s in enumerate(segs):
+            if stop.is_set():
+                break
+            if s["point"] is None:
+                if not A.sleep_until(t0 + s["t0"]) and j:
+                    ev.append(dict(seg=j, late_s=time.time() - t0 - s["t0"]))
+                if j:
+                    tx.gate(1)
+                ev.append(dict(seg=j, what="off", t=time.time() - t0))
+                nxt = next((q["point"] for q in segs[j + 1:] if q["point"] is not None), None)
+                if nxt is not None:
+                    k, tk, _ = pts[nxt]
+                    tx.level(k)
+                    tx.duty(tk)
+                if a.dsweep_measure and j == 0:  # the floor at A12 once, carrier off the pin
+                    log["floor"] = ds_fit([tx.cap(512)])
+                continue
+            A.sleep_until(t0 + s["t0"])
+            tx.gate(0)
+            ev.append(dict(seg=j, what="on", point=s["point"], t=time.time() - t0))
+            if a.dsweep_measure:
+                A.sleep_until(t0 + s["t0"] + DS_SETTLE)
+                f = ds_fit([tx.cap(512) for _ in range(DS_CAPS)])
+                k, tk, db = pts[s["point"]]
+                meas.append(dict(point=s["point"], rep=s["rep"], level=k, ticks=tk, n_nominal=n_nom, model_db=db,
+                                 amp=f["amp"], coverage=f["coverage"], sine_fit_amp=f.get("sine_fit_amp"),
+                                 period=f["period"], t_meas_end=time.time() - t0, t_point_end=s["t1"]))
+                print(f"  {db:+6.1f} dB model ({LEVEL_NAME[k].split()[0]} {tk}/{f['period']}): A12 {f['amp']:7.1f} counts"
+                      + ("" if f["coverage"] >= 0.8 else f"  ** only {100 * f['coverage']:.0f} % of the period sampled **")
+                      + ("" if time.time() - t0 < s["t1"] else "  ** the capture ran past the end of the point **"),
+                      flush=True)
+    finally:
+        log.update(events=ev, meas=meas)
+        try:
+            tx.gate(1)
+        except Exception:                       # noqa: BLE001
+            pass
+
+
+def ds_close(tx):
+    try:
+        tx.off()
+    finally:
+        try:
+            tx.level(0)                         # the firmware keeps the cw level and the duty: back to the defaults
+            tx.duty(0)
+        except Exception as e:                  # noqa: BLE001
+            print(f"  ! could not reset level / duty ({e}) - the next tool resets the duty anyway")
+        tx.close()
+
+
+def ds_meas_summary(log, a, sid):
+    """the transmitter's A12 measurements, per point (mean over the repetitions), as stored and as the token carries"""
+    ms = log.get("meas") or []
+    per = {}
+    for m in ms:
+        per.setdefault(m["point"], []).append(m["amp"])
+    pts = {m["point"]: m for m in ms}
+    rows = [dict(point=i, level=pts[i]["level"], ticks=pts[i]["ticks"], model_db=pts[i]["model_db"],
+                 amp=float(np.mean(v)), amp_reps=[float(x) for x in v], period=pts[i]["period"],
+                 vpp=float(2 * np.mean(v) * MTX.V_DRIVE / 4095)) for i, v in sorted(per.items())]
+    return dict(kind="dsweep_meas", tool=DS_TOOL, sweep_id=sid, created=log["created"], carrier_asked_hz=a.carrier,
+                clock=log.get("clock"), floor_amp=(log.get("floor") or {}).get("amp"), points=rows,
+                note=f"160 kHz component at A12 (E+ through 100 nF): {DS_CAPS} x 'cap 512' while the point was on, averaged "
+                     "per carrier tick, first DFT bin (ds_fit); vpp = 2 x amp x 3.3 V / 4095")
+
+
+def ds_token(M):
+    return base64.urlsafe_b64encode(zlib.compress(json.dumps(M, separators=(",", ":")).encode(), 9)).decode()
+
+
+def ds_tx(a):
+    """transmitter laptop: on Enter (after START TX NOW on the maXTouch laptop) the sweep runs, timed by this laptop"""
+    import threading
+    pts, segs, amps, sid = ds_layout(a)
+    tx, info = ds_open(a)
+    tot = ds_show(a, pts, segs, sid)
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    log = dict(tool=DS_TOOL, sweep_id=sid, created=stamp, info=info["line"], clock=info["clock"], points=pts,
+               args={k: v for k, v in vars(a).items() if k != "what"})
+    path = os.path.join(B.DATADIR, f"mspdsweepx_{a.label}_{stamp}.json")
+    try:
+        input("Press Enter when the maXTouch laptop shows >>> START TX NOW <<< ")
+        t0 = time.time()
+        log["t0_local"] = t0
+        print(f"sweeping ({tot:.0f} s) ...", flush=True)
+        ds_play(tx, a, pts, segs, t0, log, threading.Event())
+        A.sleep_until(t0 + tot)
+        print("done")
+    except KeyboardInterrupt:
+        print("stopped (Ctrl+C)")
+        log["stopped"] = True
+    finally:
+        ds_close(tx)
+        json.dump(log, open(path, "w"), indent=1)
+    print(f"log: {os.path.relpath(path, HERE)}")
+    if log.get("meas"):
+        M = ds_meas_summary(log, a, sid)
+        mp = os.path.join(B.DATADIR, f"dsweepmeas_{sid}_{stamp}.json")
+        json.dump(M, open(mp, "w"), indent=1)
+        print("the maXTouch laptop needs these A12 measurements for the x axis in Vpp. Paste this ONE line there "
+              "(then  python msp_trx_ber.py dsweep-analyse <its mspdsweep folder>):\n\npython msp_trx_ber.py "
+              "dsweep-import " + ds_token(M) + "\n")
+
+
+def ds_import(a):
+    if len(a.what) != 1:
+        raise SystemExit("dsweep-import: paste the one line dsweep-tx printed")
+    try:
+        M = json.loads(zlib.decompress(base64.urlsafe_b64decode(a.what[0].strip())))
+        assert M.get("kind") == "dsweep_meas"
+    except Exception:
+        raise SystemExit("dsweep-import: the text is damaged or cut short - copy the whole line again") from None
+    path = os.path.join(B.DATADIR, f"dsweepmeas_{M['sweep_id']}_{M['created']}.json")
+    if os.path.exists(path):
+        raise SystemExit(f"{os.path.relpath(path, HERE)} is already here")
+    json.dump(dict(M, imported_from_text=True), open(path, "w"), indent=1)
+    print(f"saved {os.path.relpath(path, HERE)}: sweep id {M['sweep_id']}, {len(M['points'])} amplitudes measured at A12; "
+          "dsweep-analyse now uses them for the recordings of that sweep id")
+
+
+def ds_find_meas(meta):
+    """the transmitter's A12 measurements for this recording: in its own meta (one laptop), else the dsweepmeas file
+    of the same sweep id whose time stamp (the tx laptop's) is nearest the recording's, within 30 min"""
+    if meta.get("meas"):
+        return meta["meas"], "measured at A12 during the sweep"
+    t_rec = datetime.datetime.strptime(meta["created"], "%Y%m%d_%H%M%S")
+    best = None
+    for f in glob.glob(os.path.join(B.DATADIR, f"dsweepmeas_{meta['sweep_id']}_*.json")):
+        M = json.load(open(f))
+        dt = abs((datetime.datetime.strptime(M["created"], "%Y%m%d_%H%M%S") - t_rec).total_seconds())
+        if dt < 1800 and (best is None or dt < best[0]):
+            best = (dt, M, f)
+    if best:
+        return best[1], f"measured at A12 during the sweep ({os.path.basename(best[2])})"
+    return None, "MODEL (no A12 measurement for this sweep id here: paste the dsweep-import line, then dsweep-analyse)"
+
+
+def ds_rx(a):
+    pts, segs, amps, sid = ds_layout(a)
+    tot = ds_show(a, pts, segs, sid)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    ba = ber_args(a)
+    seconds = a.start_window + tot + B.TAIL_S
+    input(f"TX laptop at 'dsweep-tx' with sweep id {sid}; finger on the panel, electrode on; keep still "
+          f"(~{seconds + a.lead + 2:.0f} s) - press Enter to calibrate and record ")
+    chip = R.Chip(ba)
+    try:
+        changed = chip.setup()
+        t, X, t_prompt, _, errors = R.record(chip, ba, seconds)
+    finally:
+        chip.restore()
+    if len(t) < 50 or t_prompt is None:
+        raise SystemExit("too few samples recorded - nothing saved")
+    tau, c, _ = find_start_tmpl(t, X, t_prompt, amps, a.start_window)
+    print(f"sweep start found {tau - t_prompt:.3f} s after the prompt (correlation {c:.2f})"
+          + ("   ** weak - was the TX started? **" if c < 0.5 else ""))
+    ds_save(a, t, X, ds_meta(a, pts, segs, sid, chip, changed, errors, t, dict(
+        split_tx=True, t_prompt=t_prompt, tau=tau, start_corr=c, start_from="correlation", start_window_s=a.start_window)))
+
+
+def ds_run(a):
+    """one laptop: the sweep runs in a thread from the recording's START TX moment"""
+    import threading
+    pts, segs, amps, sid = ds_layout(a)
+    tx, info = ds_open(a)
+    tot = ds_show(a, pts, segs, sid)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    ba = ber_args(a)
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    log = dict(created=stamp, clock=info["clock"])
+    stop, th, err = threading.Event(), [], []
+
+    def go():
+        t0 = time.time()
+
+        def play():
+            try:
+                ds_play(tx, a, pts, segs, t0, log, stop)
+            except Exception as e:              # noqa: BLE001
+                err.append(e)
+        th.append(threading.Thread(target=play, daemon=True))
+        th[0].start()
+        return t0
+    chip = None
+    try:
+        input(f"Finger on the panel, electrode on; keep still (~{tot + B.TAIL_S + a.lead + 2:.0f} s) - press Enter "
+              "to calibrate and record ")
+        chip = R.Chip(ba)
+        changed = chip.setup()
+        t, X, t_prompt, t_first, errors = R.record(chip, ba, tot + B.TAIL_S, go)
+    finally:
+        stop.set()
+        if th:
+            th[0].join(timeout=10)
+        if chip:
+            chip.restore()
+        ds_close(tx)
+    if err:
+        print(f"  ** the sweep stopped with an error: {err[0]} **")
+    if len(t) < 50 or t_first is None:
+        raise SystemExit("too few samples recorded - nothing saved")
+    _, c, _ = find_start_tmpl(t, X, t_prompt, amps, t_first - t_prompt + 0.05, t_first - t_prompt - 0.05)
+    M = ds_meas_summary(dict(log, created=stamp), a, sid) if log.get("meas") else None
+    ds_save(a, t, X, ds_meta(a, pts, segs, sid, chip, changed, errors, t, dict(
+        split_tx=False, t_prompt=t_prompt, tau=t_first, start_corr=c, start_from="this laptop's clock", tx=info["line"],
+        meas=M, tx_events=log.get("events"))))
+
+
+def ds_meta(a, pts, segs, sid, chip, changed, errors, t, extra):
+    return dict(mode="msp_duty_sweep", tool=DS_TOOL, sweep_id=sid, created=datetime.datetime.now().strftime("%Y%m%d_%H%M%S"),
+                label=a.label, condition=a.condition, carrier_asked_hz=a.carrier, n_nominal=MTX.n_of_hz(a.carrier),
+                points=pts, segs=segs, hold_s=a.dsweep_hold, gap_s=a.dsweep_gap, reps=a.dsweep_reps, trim_s=a.resp_trim,
+                top=a.top, levels=SESSION.get("levels"), hardware_rev=HW_REV, hardware=MTX.HW_NOTE,
+                gaps="carrier off the pin (rev 4 'gate 1')", names=chip.names, y0=chip.y0, ny=chip.ny, patch=chip.patch,
+                chip_ctrl_orig={k: int(v) for k, v in (changed or {}).items()}, hid_errors=errors, samples=int(len(t)),
+                recorded_s=float(t[-1] - t[0]) if len(t) else 0.0,
+                tool_sha=hashlib.sha256(open(__file__, "rb").read()).hexdigest()[:12],
+                args={k: v for k, v in vars(a).items() if k != "what"}, **extra)
+
+
+def ds_save(a, t, X, meta):
+    d = os.path.join(a.out or B.DATADIR, f"mspdsweep_{a.label}_{meta['created']}")
+    R.save(d, t, X, meta)
+    print(f"saved {os.path.relpath(d, HERE)}")
+    ds_analyse(d)
+
+
+def ds_analyse(d):
+    meta = json.load(open(os.path.join(d, "meta.json")))
+    z = np.load(os.path.join(d, "capture.npz"))
+    t, X = z["t"], z["X"].astype(float)
+    names, tau, trim, pts = meta["names"], meta["tau"], meta["trim_s"], meta["points"]
+    lost = meta["start_from"] == "correlation" and meta["start_corr"] < 0.5
+    rows = []
+    for i, s in enumerate(meta["segs"]):
+        m = (t >= tau + s["t0"] + trim) & (t < tau + s["t1"] - trim)
+        if m.sum() >= 10:
+            rows.append(dict(i=i, point=s["point"], rep=s["rep"], n=int(m.sum()), rms=X[m].std(axis=0), mean=X[m].mean(axis=0)))
+    off = [r for r in rows if r["point"] is None]
+    on = [r for r in rows if r["point"] is not None]
+    if not off or not on:
+        raise SystemExit(f"{d}: the recording covers no point and gap of the sweep")
+    top = meta.get("top") or 4
+    strongest = max(r["point"] for r in on)
+    ref = np.mean([r["rms"] for r in on if r["point"] == strongest], axis=0)
+    nodes = [int(j) for j in np.argsort(-ref)[:top]]
+    head = lambda v: float(np.sqrt(np.mean(np.asarray(v)[nodes] ** 2)))
+    F = head(np.sqrt(np.mean([r["rms"] ** 2 for r in off], axis=0)))
+    M, src = ds_find_meas(meta)
+    mv = {p["point"]: p for p in (M or {}).get("points", [])}
+    lv = []
+    for i, (k, tk, db) in enumerate(pts):
+        rr = [head(r["rms"]) for r in on if r["point"] == i]
+        if not rr:
+            continue
+        Rv = float(np.mean(rr))
+        x = mv[i]["vpp"] if i in mv else None
+        lv.append(dict(point=i, level=k, ticks=tk, model_db=db, reps=rr, R=Rv, net=float(np.sqrt(max(Rv ** 2 - F ** 2, 0))),
+                       vpp=x, a12_db=None))
+    top_q = max(lv, key=lambda q: q["model_db"])
+    if all(q["vpp"] for q in lv):
+        for q in lv:
+            q["a12_db"] = float(20 * np.log10(q["vpp"] / top_q["vpp"]))
+        xkey, xlab = "vpp", "160 kHz component at E+ [Vpp], measured at A12"
+    else:
+        for q in lv:
+            q["x"] = float(10 ** (q["model_db"] / 20))
+        xkey, xlab = "x", "drive re MAX at 50 % duty (MODEL: ladder design x sin(pi duty))"
+    good = [q for q in lv if q["R"] >= MIN_OVER_OFF * F and q["net"] > 0]
+    gain = float(np.exp(np.mean([np.log(q["net"] / q[xkey]) for q in good]))) if good else None
+    slope = None
+    if len({q[xkey] for q in good}) >= 2:
+        slope = float(np.polyfit(np.log10([q[xkey] for q in good]), np.log10([q["net"] for q in good]), 1)[0])
+
+    print(f"\n{os.path.basename(d)}: MSP duty-cycle sweep, {meta['carrier_asked_hz'] / 1e3:.1f} kHz asked"
+          + (f", {meta['condition']}" if meta.get("condition") else "")
+          + ("   ** SIMULATED, not a measurement **" if meta.get("simulated") else ""))
+    print(f"start: {meta['start_from']}, correlation {meta['start_corr']:.2f}; nodes (strongest at the largest "
+          f"amplitude): {', '.join(names[j] for j in nodes)}; carrier off the pin: {F:.2f} counts rms")
+    if lost:
+        print(f"  ** SWEEP NOT FOUND (correlation {meta['start_corr']:.2f} < 0.5): the windows are placed at a guess, the "
+              "numbers below are NOT the response per amplitude - look at result.png **")
+    print(f"x axis: {src}")
+    n_nom = meta["n_nominal"]
+    print(f"\n{'model':>7} {'level':>5} {'duty':>7} {'A12':>9} {'A12':>7} {'screen rms per rep':>20} {'rms':>8} "
+          f"{'net':>8} {'over off':>8}")
+    print(f"{'[dB]':>7} {'':>5} {'[ticks]':>7} {'[Vpp]':>9} {'[dB]':>7} {'[counts]':>20} {'[counts]':>8} {'[counts]':>8} {'[dB]':>8}")
+    for q in lv:
+        print(f"{q['model_db']:+7.1f} {LEVEL_NAME[q['level']].split()[0]:>5} {q['ticks']:>3}/{n_nom:<3} "
+              + (f"{q['vpp']:9.4f} {q['a12_db']:+7.1f}" if q["vpp"] else f"{'-':>9} {'-':>7}")
+              + f" {' / '.join(f'{x:.1f}' for x in q['reps']):>20} {q['R']:8.1f} {q['net']:8.1f} "
+              + (f"{20 * np.log10(q['R'] / F):+8.1f}" if F > 0 else f"{'-':>8}"))
+    if gain:
+        print(f"\nlinear: {gain:.0f} counts per {'Vpp' if xkey == 'vpp' else 'unit of the model'}, over the {len(good)} "
+              f"amplitudes at least 6 dB over the floor" + (f"; slope of log(net) against log(x) {slope:.2f} (1.00 = linear)"
+                                                          if slope is not None else ""))
+    with open(os.path.join(d, "response.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["model_db", "level", "ticks", "n_nominal", "a12_vpp", "a12_db", "rms_counts", "net_counts",
+                    "db_over_off", "rms_per_rep"])
+        for q in lv:
+            w.writerow([f"{q['model_db']:.2f}", LEVEL_NAME[q["level"]].split()[0], q["ticks"], n_nom,
+                        "" if not q["vpp"] else f"{q['vpp']:.5f}", "" if q["a12_db"] is None else f"{q['a12_db']:.2f}",
+                        f"{q['R']:.3f}", f"{q['net']:.3f}", f"{20 * np.log10(q['R'] / F):.2f}" if F > 0 else "",
+                        " ".join(f"{x:.3f}" for x in q["reps"])])
+        w.writerow(["off", "", "", "", "", "", f"{F:.3f}", "", "", " ".join(f"{head(r['rms']):.3f}" for r in off)])
+    json.dump(dict(sweep_found=not lost, start_corr=meta["start_corr"], x_axis=src, nodes=[names[j] for j in nodes],
+                   off_counts=F, gain=gain, slope=slope, points=lv), open(os.path.join(d, "result.json"), "w"), indent=1)
+    ds_plot(d, meta, t, X, lv, nodes, F, gain, xkey, xlab, lost)
+    print(f"saved {os.path.relpath(d, HERE)}/ (response.csv, result.json, result.png)")
+
+
+def ds_plot(d, meta, t, X, lv, nodes, F, gain, xkey, xlab, lost):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    blue, ink, ink2, grid, band, red = "#2a78d6", "#0b0b0b", "#52514e", "#e4e3df", "#f0efec", "#c0392b"
+    fig, (ax_t, ax) = plt.subplots(2, 1, figsize=(10, 9.6), gridspec_kw=dict(height_ratios=[1, 1.9]))
+    tau, j = meta["tau"], nodes[0]
+    ax_t.plot(t - tau, X[:, j], lw=0.5, color=blue)
+    for s in meta["segs"]:
+        if s["point"] is not None:
+            ax_t.axvspan(s["t0"], s["t1"], color=band, zorder=0, lw=0)
+    ax_t.set_xlim(t[0] - tau, t[-1] - tau)
+    ax_t.set_xlabel("time from the start of the sweep [s] (shaded = carrier on)", color=ink2)
+    ax_t.set_ylabel("delta [counts]", color=ink2)
+    ax_t.set_title(f"Node {meta['names'][j]}, every scan", fontsize=10, loc="left", color=ink)
+
+    xs_pts = np.array([q[xkey] for q in lv])
+    xs = np.geomspace(xs_pts.min() / 1.3, xs_pts.max() * 1.7, 200)
+    unit = "Vpp" if xkey == "vpp" else "unit"
+    if gain:
+        ax.plot(xs, gain * xs, color=ink2, lw=1, label=f"linear, {gain:.0f} counts per {unit}")
+        ax.plot(xs, np.sqrt((gain * xs) ** 2 + F ** 2), color=ink2, lw=1, ls=":", label="linear on top of the off level")
+    ax.axhline(F, color=ink2, lw=1, ls="--", label=f"carrier off the pin, {F:.0f} counts")
+    for q in lv:
+        if len(q["reps"]) > 1:
+            ax.plot([q[xkey]] * len(q["reps"]), q["reps"], "o", ms=5, mfc="white", mec=blue, mew=1, zorder=3)
+    ax.plot(xs_pts, [q["R"] for q in lv], "o", color=blue, ms=7, mec="white", mew=1, zorder=4,
+            label=f"measured, {len(lv)} amplitudes (value = rms counts" + (", open = each repetition)" if
+                                                                         meta["reps"] > 1 else ")"))
+    for i, q in enumerate(lv):
+        up = i + 1 < len(lv) and lv[i + 1][xkey] < 1.3 * q[xkey]
+        ax.annotate(f"{q['R']:.0f}", (q[xkey], q["R"]), xytext=(-6, 4) if up else (6, -4), textcoords="offset points",
+                    ha="right" if up else "left", va="bottom" if up else "top", fontsize=8, color=ink, zorder=2.5,
+                    bbox=dict(boxstyle="square,pad=0.1", fc="white", ec="none"))
+    ax.set_xscale("log"); ax.set_yscale("log")
+    ax.set_xlim(xs[0], xs[-1])
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.set_xlabel(xlab, color=red if xkey != "vpp" else ink2)
+    ax.set_ylabel("screen response, rms [counts]", color=ink2)
+    ax.legend(fontsize=9, frameon=False, loc="upper left")
+    for a_ in (ax_t, ax):
+        a_.grid(color=grid, lw=0.6, which="major"); a_.set_axisbelow(True)
+        a_.tick_params(colors=ink2, labelsize=9)
+        for sp in ("top", "right"):
+            a_.spines[sp].set_visible(False)
+    ax.set_title(f"maXTouch response to the MSP430 carrier, duty-cycle sweep, {meta['carrier_asked_hz'] / 1e3:.0f} kHz"
+                 + (f", {meta['condition']}" if meta.get("condition") else "")
+                 + (" - SIMULATED" if meta.get("simulated") else "")
+                 + (f"\nSWEEP NOT FOUND (correlation {meta['start_corr']:.2f}): amplitudes misplaced" if lost else ""),
+                 fontsize=11, loc="left", color=red if lost else ink)
+    fig.tight_layout()
+    fig.savefig(os.path.join(d, "result.png"), dpi=140)
+    plt.close(fig)
+
+
+def ds_synth(a):
+    """no hardware: a panel that follows the amplitude linearly above a noise floor; the 'A12 measurement' is the
+    model with the narrow pulses 10 % low (edges) - tests the start search, the import and the analysis"""
+    pts, segs, amps, sid = ds_layout(a)
+    tot = ds_show(a, pts, segs, sid)
+    rng = np.random.default_rng(a.seed)
+    rate = 126.0
+    t_prompt = 1.7e9 + a.lead
+    t = 1.7e9 + np.cumsum(rng.uniform(0.8, 1.2, int((a.lead + a.start_window + tot + B.TAIL_S) * rate)) / rate)
+    tau = t_prompt + rng.uniform(1.0, a.start_window - 2.0)
+    true = {i: 10 ** (q[2] / 20) * (0.9 if q[1] < DS_MIN_TICKS else 1.0) for i, q in enumerate(pts)}
+    amp = np.zeros(len(t))
+    for s in segs:
+        if s["point"] is not None:
+            amp[(t >= tau + s["t0"]) & (t < tau + s["t1"])] = 2600 * true[s["point"]]
+    prof = np.exp(-0.5 * ((np.arange(a.ny) - 3.0) / 1.2) ** 2)
+    X = np.round(amp[:, None] * prof[None, :] * np.cos(rng.uniform(0, 2 * np.pi, len(t)))[:, None] * np.sqrt(2)
+                 + rng.normal(0, 39, (len(t), a.ny))).astype(np.int16)
+    chip = types.SimpleNamespace(names=[f"Y{a.y0 + k}" for k in range(a.ny)], y0=a.y0, ny=a.ny, patch=None)
+    found, c, _ = find_start_tmpl(t, X, t_prompt, amps, a.start_window)
+    print(f"synthetic start {tau - t_prompt:.3f} s after the prompt; found {found - t_prompt:.3f} s "
+          f"({1e3 * (found - tau):+.0f} ms), correlation {c:.2f}")
+    a.out = a.out or tempfile.mkdtemp(prefix="msp_dsweep_synth_")
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    log = dict(created=stamp, meas=[dict(point=i, rep=0, level=q[0], ticks=q[1], model_db=q[2], amp=1300 * true[i],
+                                         period=MTX.n_of_hz(a.carrier)) for i, q in enumerate(pts)])
+    M = ds_meas_summary(log, a, sid)
+    ds_save(a, t, X, ds_meta(a, pts, segs, sid, chip, {}, 0, t, dict(
+        split_tx=True, t_prompt=t_prompt, tau=found, start_corr=c, start_from="correlation", simulated=True,
+        true_tau=tau, meas=M if a.dsweep_measure else None)))
+    print("(import test line: python msp_trx_ber.py dsweep-import " + ds_token(M)[:40] + "...)")
+
+
 _SHOW_PLAN = A.show_plan
 
 
@@ -1141,7 +1677,9 @@ patch()
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=("levels", "import-levels", "send", "plan", "run", "tx", "rx", "analyse", "synth",
-                                    "resp-plan", "resp-tx", "resp-rx", "resp-run", "resp-analyse", "resp-synth"))
+                                    "resp-plan", "resp-tx", "resp-rx", "resp-run", "resp-analyse", "resp-synth",
+                                    "dsweep-plan", "dsweep-tx", "dsweep-rx", "dsweep-run", "dsweep-analyse", "dsweep-synth",
+                                    "dsweep-import"))
     ap.add_argument("what", nargs="*", help="analyse / resp-analyse: run folders (globs ok); import-levels: the line 'levels' printed")
     ap.add_argument("--label", default="msp")
     ap.add_argument("--bitrates", default="30,60,90",
@@ -1196,6 +1734,15 @@ def main():
                     help="resp-*: repetitions of MAX, MID, MIN, 4A (odd ones in reverse order; default 2)")
     ap.add_argument("--resp-trim", type=float, default=0.5,
                     help="resp-*: seconds left out at both ends of every level and gap (default 0.5)")
+    ap.add_argument("--dsweep-db", default="0:-40:2.5",
+                    help="dsweep-*: target amplitudes start:stop:step [dB re MAX at 50 %% duty] (default 0:-40:2.5)")
+    ap.add_argument("--dsweep-hold", type=float, default=3.0, help="dsweep-*: seconds at each amplitude (default 3)")
+    ap.add_argument("--dsweep-gap", type=float, default=1.5,
+                    help="dsweep-*: seconds with the carrier off the pin between amplitudes (default 1.5)")
+    ap.add_argument("--dsweep-reps", type=int, default=2,
+                    help="dsweep-*: passes over the amplitudes, the second strongest first (default 2; 1 halves the time)")
+    ap.add_argument("--no-dsweep-measure", dest="dsweep_measure", action="store_false",
+                    help="dsweep-tx / run: do not measure each amplitude at A12 (the x axis is then the model)")
     ap.add_argument("--top", type=int, default=4, help="resp-*: nodes in the headline rms (strongest at MAX; default 4)")
     MTX.add_hw_args(ap)
     a = ap.parse_args()
@@ -1217,6 +1764,21 @@ def main():
         import_levels(a); return
     if a.cmd == "send":
         send(a); return
+    if a.cmd == "dsweep-import":
+        ds_import(a); return
+    if a.cmd == "dsweep-analyse":
+        dirs = sorted({d for p in a.what for d in glob.glob(p) if os.path.exists(os.path.join(d, "meta.json"))})
+        if not dirs:
+            raise SystemExit("dsweep-analyse: give mspdsweep_<label>_<time> folders")
+        for d in dirs:
+            ds_analyse(d)
+        return
+    if a.cmd.startswith("dsweep-"):
+        resolve_ladder(a, need=False)
+        dict(**{"dsweep-plan": lambda: ds_show(a, *[ds_layout(a)[i] for i in (0, 1, 3)]),
+                "dsweep-tx": lambda: ds_tx(a), "dsweep-rx": lambda: ds_rx(a), "dsweep-run": lambda: ds_run(a),
+                "dsweep-synth": lambda: ds_synth(a)})[a.cmd]()
+        return
     if a.cmd.startswith("resp-"):
         if a.cmd == "resp-analyse":
             dirs = sorted({d for p in a.what for d in glob.glob(p) if os.path.exists(os.path.join(d, "meta.json"))})
