@@ -77,6 +77,16 @@ What is different on this board
                                                           both screens must show the same plan id (and levels id)
    python msp_trx_ber.py analyse data_maxtouch/stent_trx_<label>_*  [--baseline-nopre1]
    python msp_trx_ber.py synth                            simulated panel (no hardware)
+LEVEL RESPONSE (2026-12-03; the MSP counterpart of wavegen_response.py): the board plays a staircase - carrier off the
+pin (offmode 1), MAX, off, MID, off, MIN, off, 4A, off, then the same in reverse - and the maXTouch laptop measures the
+panel's rms at each level (as wavegen_response.py: std of the delta over the middle of the step, top nodes), the floor
+in the gaps, and the panel's ladder in dB re MAX next to the E+ ladder of the newest levels file:
+   python msp_trx_ber.py resp-rx --label agar --condition agar      maXTouch laptop: Enter, then START TX NOW
+   python msp_trx_ber.py resp-tx --label agar --condition agar      MSP laptop: Enter after START TX NOW
+   python msp_trx_ber.py resp-run --label agar --condition agar     board and maXTouch on one laptop
+   python msp_trx_ber.py resp-plan | resp-synth | resp-analyse data_maxtouch/mspresp_<label>_<time>
+   [--resp-hold 4] [--resp-gap 2] [--resp-reps 2] [--resp-trim 0.5] [--top 4] [--carrier 159585]
+   both laptops must show the same response id; output data_maxtouch/mspresp_<label>_<time>/ (result.png, levels.csv)
 --current-ma: optional. For the record only: the tool writes the circuit's short-circuit bound (3.3 mApp at MAX) and,
 if given, the declared value next to it; neither is a safety statement.
 Output: run folders data_maxtouch/stent_trx_<label>_{ook,ask2,ask4,fsk}_<baud>baud_c<k>_<time>/ (meta.json: plan with
@@ -88,12 +98,14 @@ from __future__ import annotations
 
 import argparse
 import base64
+import csv
 import datetime
 import glob
 import hashlib
 import json
 import os
 import re
+import signal
 import sys
 import tempfile
 import time
@@ -593,7 +605,7 @@ def resolve_ladder(a, need):
                             firmware=L.get("firmware"), notes=L.get("notes"))
                 print("levels: " + describe_levels(L))
                 age = (datetime.datetime.now() - datetime.datetime.strptime(L["created"], "%Y%m%d_%H%M%S")).total_seconds()
-                if a.cmd in ("run", "rx", "tx"):
+                if a.cmd in ("run", "rx", "tx", "resp-tx", "resp-rx", "resp-run"):
                     if a.condition and L.get("condition") and a.condition != L["condition"]:
                         print(f"  ** the levels were measured in condition {L['condition']!r}, this session is "
                               f"{a.condition!r} - measure them again in this set-up if anything at the electrodes changed **")
@@ -662,6 +674,441 @@ def synth(a):
             f"SIMULATED panel scans (not a measurement), 4-ASK ladder {a.ladder_db}, FSK low tone {a.fsk_db:g} dB")
 
 
+# ================================================================ resp-*: the panel's response to each switch level
+# (2026-12-03) The MSP430 counterpart of wavegen_response.py: instead of a wave generator set by hand, the board plays
+# a staircase of its four switch levels with the carrier off the pin in between, and the maXTouch laptop measures the
+# panel's rms at each level. Answers: does the panel follow the E+ ladder (screen dB re MAX against E+ dB re MAX)?
+RESP_STEP_US = 250_000                          # schedule cell [us]; --resp-hold / --resp-gap are multiples of it
+RESP_NAME = ("MAX", "MID", "MIN", "4A")         # 4A = the 4-ASK 'OFF' symbol: switch on VREF, carrier still running
+RESP_TOOL = "msp-resp-1"
+
+
+def resp_layout(a):
+    """-> (cells, segs): the level of every RESP_STEP_US cell (None = carrier off the pin) and the segments
+    [dict(level, rep, t0, t1)] in seconds from the first step. A gap first, then per repetition the four levels,
+    each followed by a gap; odd repetitions in reverse order (MAX first / 4A first), so drift shows as a rep difference."""
+    Ts = RESP_STEP_US / 1e6
+    hold, gap = a.resp_hold / Ts, a.resp_gap / Ts
+    if abs(hold - round(hold)) > 1e-6 or abs(gap - round(gap)) > 1e-6 or round(hold) < 4 or round(gap) < 4:
+        raise SystemExit(f"--resp-hold / --resp-gap: multiples of {Ts:g} s, at least 1 s")
+    if a.resp_trim < 0 or 2 * a.resp_trim + 0.5 > min(a.resp_hold, a.resp_gap):
+        raise SystemExit(f"--resp-trim {a.resp_trim:g}: at least 0.5 s of every level and gap must remain after "
+                         "trimming both ends")
+    if a.resp_reps < 1:
+        raise SystemExit("--resp-reps: at least 1")
+    cells, segs = [], []
+
+    def add(k, n, rep):
+        segs.append(dict(level=k, rep=rep, t0=len(cells) * Ts, t1=(len(cells) + n) * Ts))
+        cells.extend([k] * n)
+    add(None, int(round(gap)), 0)
+    for r in range(a.resp_reps):
+        for k in ((0, 1, 2, 3) if r % 2 == 0 else (3, 2, 1, 0)):
+            add(k, int(round(hold)), r)
+            add(None, int(round(gap)), r)
+    if len(cells) > MTX.MAXW:
+        raise SystemExit(f"the staircase has {len(cells)} cells, the board holds {MTX.MAXW}: fewer --resp-reps")
+    return cells, segs
+
+
+def resp_schedule(a):
+    cells, segs = resp_layout(a)
+    words = [A.word(k, a.carrier) for k in cells]               # None -> no carrier (offmode 1: off the pin too)
+    rid = hashlib.sha256(json.dumps([RESP_TOOL, RESP_STEP_US, words]).encode()).hexdigest()[:8]
+    return [(RESP_STEP_US, 1, words)], cells, segs, rid
+
+
+def resp_show(a, cells, segs, rid):
+    n, f = MTX.carrier(a.carrier, BOARD["smclk"])
+    tot = len(cells) * RESP_STEP_US / 1e6
+    print(f"level response: carrier {a.carrier:g} Hz -> 16 MHz / {n} = {f:.1f} Hz"
+          + ("" if BOARD["measured"] else " (nominal clock)") + f"; {a.resp_reps} x (MAX, MID, MIN, 4A), "
+          f"{a.resp_hold:g} s each, {a.resp_gap:g} s carrier off the pin before and after each; measured over the middle "
+          f"(trim {a.resp_trim:g} s at both ends); {tot:.0f} s on air")
+    print(f"response id {rid}  (resp-tx and resp-rx must show the same id)")
+    return tot
+
+
+def resp_open(a):
+    """the board, with 'offmode 1': the gaps take the carrier off the pin (the true carrier-off floor)"""
+    need_current(a)
+    tx, info = open_board(a)
+    try:
+        tx.offmode(1)
+    except Exception as e:                      # noqa: BLE001
+        tx.off(); tx.close()
+        raise SystemExit(f"this MspTRX firmware has no 'offmode' ({e}): flash the current firmware/MspTRX") from None
+    return tx, info
+
+
+def resp_close(tx):
+    try:
+        tx.off()
+        try:
+            tx.offmode(0)                       # back to the default every other tool expects
+        except Exception as e:                  # noqa: BLE001
+            print(f"  ! could not set offmode 0 ({e}) - the next tool sets it anyway")
+    finally:
+        tx.close()
+
+
+def resp_tx(a):
+    """transmitter laptop: upload the staircase, start it on Enter after the maXTouch laptop's START TX NOW"""
+    sched, cells, segs, rid = resp_schedule(a)
+    tx, info = resp_open(a)
+    tot = resp_show(a, cells, segs, rid)
+    log = dict(tool=RESP_TOOL, response_id=rid, info=info["line"], clock=info["clock"],
+               args={k: v for k, v in vars(a).items() if k != "what"})
+    path = os.path.join(B.DATADIR, f"msprespx_{a.label}_{datetime.datetime.now():%Y%m%d_%H%M%S}.json")
+    try:
+        got = tx.upload_schedule(sched)
+        input(f"uploaded {got}.\nPress Enter when the maXTouch laptop shows >>> START TX NOW <<< ")
+        t_first, _ = tx.go()
+        print(f"sending ({tot:.0f} s) ...", flush=True)
+        ok = tx.wait_done(MTX.GO_DELAY_MS / 1e3 + tot + 5)
+        st = tx.status()
+        log.update(t_first_local=t_first, status=st, finished=ok)
+        print(f"sent: state {st.get('state')}, steps {st.get('events')}, failed switch writes {st.get('adg_err')}"
+              + ("" if ok else "  ** did not finish **"))
+    except KeyboardInterrupt:
+        print("stopped (Ctrl+C)")
+        log["stopped"] = True
+    finally:
+        resp_close(tx)
+        json.dump(log, open(path, "w"), indent=1)
+    print(f"log: {os.path.relpath(path, HERE)}")
+
+
+def resp_ladder(info):
+    """-> (E+ Vpp per level or None, E+ dB re MAX per level or None, source). Measured: the MAX swing of 'levels' and
+    the other levels scaled by their measured carrier amplitude; design: the ladder's open-circuit values, no 4A."""
+    if info.get("db") and info.get("swing_vpp"):
+        return ([info["swing_vpp"][0] * 10 ** (x / 20) for x in info["db"]], list(info["db"]),
+                f"measured at A12 (levels id {info.get('id')})")
+    return [v for v, _ in SRC] + [None], DESIGN_DB + [None], "ladder design (no levels file measured on this circuit)"
+
+
+def resp_find_start(t, X, t_prompt, cells, ladder, window, d0=0.0):
+    """start of the staircase from the recording: the carrier's phase is new at every scan, so it shows as scan-to-
+    scan scatter; its power on the 4 most active nodes, averaged per cell, is correlated with the staircase's level
+    template over [t_prompt + d0, t_prompt + window] in 5 ms steps. -> (start, correlation, nodes)"""
+    tm = 0.5 * (t[1:] + t[:-1])
+    P = np.diff(X.astype(float), axis=0) ** 2 / 2
+    nodes = np.argsort(-P[tm > t_prompt].mean(axis=0))[:4]
+    cs = np.concatenate([[0.0], np.cumsum(P[:, nodes].mean(axis=1))])
+    tmpl = np.array([0.0 if k is None else 10 ** (ladder[k] / 20) for k in cells])
+    tmpl -= tmpl.mean()
+    edges = np.arange(len(cells) + 1) * RESP_STEP_US / 1e6
+    best = (-np.inf, t_prompt)
+    for d in np.arange(d0, window, 0.005):
+        idx = np.searchsorted(tm, t_prompt + d + edges)
+        n = np.diff(idx)
+        if (n == 0).any():
+            continue
+        m = np.sqrt((cs[idx[1:]] - cs[idx[:-1]]) / n)
+        m -= m.mean()
+        c = float(m @ tmpl / (np.linalg.norm(m) * np.linalg.norm(tmpl) + 1e-12))
+        if c > best[0]:
+            best = (c, t_prompt + d)
+    return best[1], best[0], [int(j) for j in nodes]
+
+
+def resp_record_meta(a, cells, segs, rid, chip, changed, errors, t, extra):
+    xv, edb, src = resp_ladder(SESSION.get("levels") or {})
+    return dict(mode="msp_level_response", tool=RESP_TOOL, response_id=rid, created=datetime.datetime.now()
+                .strftime("%Y%m%d_%H%M%S"), label=a.label, condition=a.condition, carrier_asked_hz=a.carrier,
+                carrier_hz=MTX.carrier(a.carrier, BOARD["smclk"])[1], step_us=RESP_STEP_US,
+                cells=[-1 if k is None else k for k in cells], segs=segs, hold_s=a.resp_hold, gap_s=a.resp_gap,
+                reps=a.resp_reps, trim_s=a.resp_trim, top=a.top, levels=SESSION.get("levels"),
+                ep_vpp=xv, ep_db=edb, ep_source=src, template_db=list(a.ladder_db), hardware_rev=HW_REV,
+                hardware=MTX.HW_NOTE, gaps="carrier off the pin (offmode 1)", names=chip.names, y0=chip.y0,
+                ny=chip.ny, patch=chip.patch, chip_ctrl_orig={k: int(v) for k, v in (changed or {}).items()},
+                hid_errors=errors, samples=int(len(t)), recorded_s=float(t[-1] - t[0]) if len(t) else 0.0,
+                tool_sha=hashlib.sha256(open(__file__, "rb").read()).hexdigest()[:12], args={k: v for k, v in
+                vars(a).items() if k != "what"}, **extra)
+
+
+def resp_save(a, t, X, meta):
+    d = os.path.join(a.out or B.DATADIR, f"mspresp_{a.label}_{meta['created']}")
+    R.save(d, t, X, meta)
+    print(f"saved {os.path.relpath(d, HERE)}")
+    resp_analyse(d)
+
+
+def resp_rx(a):
+    """maXTouch laptop: calibrate, record, find the staircase, measure, figure (no board on this laptop)"""
+    sched, cells, segs, rid = resp_schedule(a)
+    tot = resp_show(a, cells, segs, rid)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    ba = ber_args(a)
+    seconds = a.start_window + tot + B.TAIL_S
+    input(f"TX laptop at 'resp-tx' with response id {rid}, transmitter OFF; finger on the panel, electrode on; keep "
+          f"still (~{seconds + a.lead + 2:.0f} s) - press Enter to calibrate and record ")
+    chip = R.Chip(ba)
+    try:
+        changed = chip.setup()
+        t, X, t_prompt, _, errors = R.record(chip, ba, seconds)
+    finally:
+        chip.restore()
+    if len(t) < 50 or t_prompt is None:
+        raise SystemExit("too few samples recorded - nothing saved")
+    tau, c, _ = resp_find_start(t, X, t_prompt, cells, a.ladder_db, a.start_window)
+    print(f"staircase start found {tau - t_prompt:.3f} s after the prompt (correlation {c:.2f})"
+          + ("   ** weak - was the TX started? **" if c < 0.5 else ""))
+    early = A.lead_carrier(t, X, t_prompt, chip.names) if c < 0.5 else None
+    if early:
+        print(f"  ** {early} **")
+    resp_save(a, t, X, resp_record_meta(a, cells, segs, rid, chip, changed, errors, t, dict(
+        split_tx=True, t_prompt=t_prompt, tau=tau, start_corr=c, start_from="correlation",
+        start_window_s=a.start_window)))
+
+
+def resp_run(a):
+    """one laptop: board and maXTouch on the same computer; the start is known from the board"""
+    sched, cells, segs, rid = resp_schedule(a)
+    tx, info = resp_open(a)
+    tot = resp_show(a, cells, segs, rid)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    ba = ber_args(a)
+    seconds = MTX.GO_DELAY_MS / 1e3 + tot + B.TAIL_S
+    chip = status = None
+    try:
+        got = tx.upload_schedule(sched)
+        input(f"uploaded {got}. Finger on the panel, electrode on; keep still (~{seconds + a.lead + 2:.0f} s) - "
+              "press Enter to calibrate and record ")
+        chip = R.Chip(ba)
+        changed = chip.setup()
+        t, X, t_prompt, t_first, errors = R.record(chip, ba, seconds, lambda: tx.go()[0])
+        status = tx.status()
+    finally:
+        if chip:
+            chip.restore()
+        resp_close(tx)
+    if len(t) < 50 or t_first is None:
+        raise SystemExit("too few samples recorded - nothing saved")
+    _, c, _ = resp_find_start(t, X, t_prompt, cells, a.ladder_db, t_first - t_prompt + 0.1, t_first - t_prompt - 0.1)
+    print(f"transmitter: state {status.get('state')}, steps {status.get('events')}; correlation at its start {c:.2f}"
+          + ("   ** weak **" if c < 0.5 else ""))
+    resp_save(a, t, X, resp_record_meta(a, cells, segs, rid, chip, changed, errors, t, dict(
+        split_tx=False, t_prompt=t_prompt, tau=t_first, start_corr=c, start_from="board", tx=info["line"],
+        tx_status=status)))
+
+
+def resp_analyse(d):
+    meta = json.load(open(os.path.join(d, "meta.json")))
+    z = np.load(os.path.join(d, "capture.npz"))
+    t, X = z["t"], z["X"].astype(float)
+    names, tau, trim = meta["names"], meta["tau"], meta["trim_s"]
+    rows = []
+    for i, s in enumerate(meta["segs"]):
+        m = (t >= tau + s["t0"] + trim) & (t < tau + s["t1"] - trim)
+        if m.sum() < 10:
+            continue
+        x = X[m]
+        rows.append(dict(i=i, level=s["level"], rep=s["rep"], n=int(m.sum()), rms=x.std(axis=0), mean=x.mean(axis=0)))
+    off = [r for r in rows if r["level"] is None]
+    on = [r for r in rows if r["level"] is not None]
+    if not off or not any(r["level"] == 0 for r in on):
+        raise SystemExit(f"{d}: the recording does not cover a MAX step and a gap - was the staircase sent?")
+    top = meta.get("top") or 4
+    mx = np.mean([r["rms"] for r in on if r["level"] == 0], axis=0)
+    nodes = [int(j) for j in np.argsort(-mx)[:top]]
+    head = lambda v: float(np.sqrt(np.mean(np.asarray(v)[nodes] ** 2)))
+    F = head(np.sqrt(np.mean([r["rms"] ** 2 for r in off], axis=0)))
+    for r in rows:
+        r["R"] = head(r["rms"])
+    xv, edb = meta["ep_vpp"], meta["ep_db"]
+    lv = []
+    for k in range(4):
+        rr = [r["R"] for r in on if r["level"] == k]
+        if not rr:
+            continue
+        Rk = float(np.mean(rr))
+        lv.append(dict(level=k, name=RESP_NAME[k], reps=rr, R=Rk, net=float(np.sqrt(max(Rk ** 2 - F ** 2, 0.0))),
+                       ep_vpp=xv[k], ep_db=edb[k]))
+    n0 = lv[0]["net"]
+    for q in lv:
+        q["screen_db"] = float(20 * np.log10(q["net"] / n0)) if q["net"] > 0 and n0 > 0 else None
+        q["over_off_db"] = float(20 * np.log10(q["R"] / F)) if F > 0 else None
+    clear = [q for q in lv if q["ep_vpp"] and q["R"] >= MIN_OVER_OFF * F and q["level"] < 3]
+    gain = float(np.exp(np.mean([np.log(q["net"] / q["ep_vpp"]) for q in clear]))) if clear else None
+    offs = [head(r["rms"]) for r in off]
+
+    print(f"\n{os.path.basename(d)}: {meta['carrier_hz'] / 1e3:.1f} kHz MSP square wave"
+          + (f", {meta['condition']}" if meta.get("condition") else "")
+          + ("   ** SIMULATED, not a measurement **" if meta.get("simulated") else ""))
+    print(f"start: {meta['start_from']}, correlation {meta['start_corr']:.2f}; nodes reported (strongest at MAX): "
+          + ", ".join(names[j] for j in nodes))
+    print(f"carrier off the pin (the gaps): {F:.2f} counts rms; first / last gap {offs[0]:.2f} / {offs[-1]:.2f}"
+          + ("   ** the floor changed during the run **" if max(offs[0], offs[-1]) > 1.5 * max(min(offs[0], offs[-1]), 0.3)
+             else ""))
+    print(f"E+ levels: {meta['ep_source']}")
+    print(f"\n{'level':6} {'E+':>8} {'E+':>8} {'screen rms per rep':>22} {'rms':>8} {'net':>8} {'screen':>8} "
+          f"{'screen-E+':>9} {'over off':>8}")
+    print(f"{'':6} {'[Vpp]':>8} {'[dB]':>8} {'[counts]':>22} {'[counts]':>8} {'[counts]':>8} {'[dB]':>8} "
+          f"{'[dB]':>9} {'[dB]':>8}")
+    f1 = lambda v, w=8, p=1, s="": f"{'-':>{w}}" if v is None else f"{v:{s}{w}.{p}f}"
+    for q in lv:
+        diff = None if q["screen_db"] is None or q["ep_db"] is None else q["screen_db"] - q["ep_db"]
+        print(f"{q['name']:6} {f1(q['ep_vpp'], p=3)} {f1(q['ep_db'], s='+')} {' / '.join(f'{x:.1f}' for x in q['reps']):>22} "
+              f"{q['R']:8.1f} {q['net']:8.1f} {f1(q['screen_db'], s='+')} {f1(diff, 9, s='+')} {f1(q['over_off_db'], s='+')}")
+    print("screen dB = net (off floor removed in power) re MAX; 'screen-E+' = how far the panel's ladder departs from "
+          "the electrode's")
+    if gain:
+        print(f"linear fit through MAX/MID/MIN: {gain:.0f} counts per Vpp at E+")
+    lad = [q["screen_db"] for q in lv]
+    print("4-ASK ladder on the screen [dB re MAX]: " + " / ".join("-" if x is None else f"{x:+.1f}" for x in lad))
+
+    with open(os.path.join(d, "response.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["segment", "rep", "level", "samples", "rms_counts"])
+        for r in rows:
+            w.writerow([r["i"], r["rep"], "off" if r["level"] is None else RESP_NAME[r["level"]], r["n"], f"{r['R']:.3f}"])
+    with open(os.path.join(d, "levels.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["level", "ep_vpp", "ep_db", "rms_counts", "net_counts", "screen_db_re_max", "over_off_db",
+                    "rms_per_rep"])
+        for q in lv:
+            w.writerow([q["name"], "" if q["ep_vpp"] is None else f"{q['ep_vpp']:.4f}",
+                        "" if q["ep_db"] is None else f"{q['ep_db']:.2f}", f"{q['R']:.3f}", f"{q['net']:.3f}",
+                        "" if q["screen_db"] is None else f"{q['screen_db']:.2f}",
+                        "" if q["over_off_db"] is None else f"{q['over_off_db']:.2f}", " ".join(f"{x:.3f}" for x in q["reps"])])
+        w.writerow(["off", "", "", f"{F:.3f}", "", "", "", " ".join(f"{x:.3f}" for x in offs)])
+    with open(os.path.join(d, "nodes.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["segment", "rep", "level", "quantity"] + names)
+        for r in rows:
+            for qn in ("rms", "mean"):
+                w.writerow([r["i"], r["rep"], "off" if r["level"] is None else RESP_NAME[r["level"]], qn]
+                           + [f"{v:.3f}" for v in r[qn]])
+    json.dump(dict(nodes=[names[j] for j in nodes], off_counts=F, off_per_gap=offs, gain_counts_per_vpp=gain,
+                   levels=lv, screen_ladder_db=lad, ep_source=meta["ep_source"]),
+              open(os.path.join(d, "result.json"), "w"), indent=1)
+    resp_plot(d, meta, t, X, lv, nodes, F, gain)
+    print(f"saved {os.path.relpath(d, HERE)}/ (response.csv, levels.csv, nodes.csv, result.json, result.png)")
+
+
+MIN_OVER_OFF = 2.0                              # a level counts for the linear fit from 6 dB over the off floor
+
+
+def resp_plot(d, meta, t, X, lv, nodes, F, gain):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    blue, ink, ink2, grid, band = "#2a78d6", "#0b0b0b", "#52514e", "#e4e3df", "#f0efec"
+    fig = plt.figure(figsize=(11, 8.6))
+    gs = fig.add_gridspec(2, 2, height_ratios=[1, 1.25])
+    ax_t, ax_r, ax_l = fig.add_subplot(gs[0, :]), fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])
+    names, tau, trim = meta["names"], meta["tau"], meta["trim_s"]
+
+    # (1) the recording: strongest node, time from the first step; the levels shaded, the measured middle darker
+    j = nodes[0]
+    ax_t.plot(t - tau, X[:, j], lw=0.6, color=blue)
+    for s in meta["segs"]:
+        if s["level"] is None:
+            continue
+        ax_t.axvspan(s["t0"], s["t1"], color=band, zorder=0, lw=0)
+        ax_t.text((s["t0"] + s["t1"]) / 2, 1.01, RESP_NAME[s["level"]], transform=ax_t.get_xaxis_transform(),
+                  ha="center", va="bottom", fontsize=8, color=ink2)
+    ax_t.set_xlim(t[0] - tau, t[-1] - tau)
+    ax_t.set_xlabel("time from the first step [s] (unshaded = carrier off the pin)", color=ink2)
+    ax_t.set_ylabel("delta [counts]", color=ink2)
+    ax_t.set_title(f"Node {names[j]}, every scan", fontsize=10, loc="left", color=ink, pad=14)
+
+    # (2) screen rms against the level at E+
+    pts = [q for q in lv if q["ep_vpp"]]
+    if pts:
+        xs = np.geomspace(min(q["ep_vpp"] for q in pts) / 1.5, max(q["ep_vpp"] for q in pts) * 1.5, 200)
+        if gain:
+            ax_r.plot(xs, gain * xs, color=ink2, lw=1, label=f"linear, {gain:.0f} counts per Vpp")
+            ax_r.plot(xs, np.sqrt((gain * xs) ** 2 + F ** 2), color=ink2, lw=1, ls=":", label="linear on top of the off floor")
+        ax_r.axhline(F, color=ink2, lw=1, ls="--", label=f"carrier off the pin, {F:.0f} counts")
+        for q in pts:
+            ax_r.plot([q["ep_vpp"]] * len(q["reps"]), q["reps"], "o", ms=5, mfc="white", mec=blue, mew=1, zorder=3)
+        ax_r.plot([q["ep_vpp"] for q in pts], [q["R"] for q in pts], "o", color=blue, ms=8, mec="white", mew=1,
+                  zorder=4, label="measured, mean of the repetitions (open = each)")
+        for q in pts:
+            ax_r.annotate(f"{q['name']} {q['R']:.0f}", (q["ep_vpp"], q["R"]), xytext=(7, -4), textcoords="offset points",
+                          ha="left", va="top", fontsize=8, color=ink)
+        ax_r.set_xscale("log"); ax_r.set_yscale("log")
+        ax_r.set_xlim(xs[0], xs[-1])
+        ax_r.set_xticks([q["ep_vpp"] for q in pts]); ax_r.set_xticks([], minor=True)
+        ax_r.set_xticklabels([f"{q['ep_vpp']:.3g}" for q in pts])
+        ax_r.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+        ax_r.legend(fontsize=8, frameon=False, loc="upper left")
+    ax_r.set_xlabel("level at E+ [Vpp] (" + ("measured" if "measured" in meta["ep_source"] else "design") + ")",
+                    color=ink2)
+    ax_r.set_ylabel("screen response, rms [counts]", color=ink2)
+    ax_r.set_title("Response against the level at E+", fontsize=10, loc="left", color=ink)
+
+    # (3) the ladder: dB re MAX at E+ and on the screen
+    k = np.arange(len(lv))
+    ep = [q["ep_db"] for q in lv]
+    sc = [q["screen_db"] for q in lv]
+    if any(v is not None for v in ep):
+        kk = [i for i in k if ep[i] is not None]
+        ax_l.plot(kk, [ep[i] for i in kk], "s-", color=ink2, lw=1.5, ms=7, mec="white", mew=1,
+                  label="E+ (" + ("measured at A12" if "measured" in meta["ep_source"] else "design") + ")")
+    kk = [i for i in k if sc[i] is not None]
+    ax_l.plot(kk, [sc[i] for i in kk], "o-", color=blue, lw=1.5, ms=8, mec="white", mew=1, label="screen (net of the floor)")
+    for i in kk:
+        ax_l.annotate(f"{sc[i]:+.1f}", (i, sc[i]), xytext=(8, 0), textcoords="offset points", va="center", fontsize=8,
+                      color=ink)
+    if F > 0 and lv[0]["net"] > 0:
+        fl = 20 * np.log10(F / lv[0]["net"])
+        ax_l.axhline(fl, color=ink2, lw=1, ls="--", label=f"carrier off the pin ({fl:+.1f} dB)")
+    ax_l.set_xticks(k)
+    ax_l.set_xticklabels([q["name"] for q in lv])
+    ax_l.set_xlim(-0.4, len(lv) - 0.4)
+    ax_l.set_ylabel("level re MAX [dB]", color=ink2)
+    ax_l.set_title("4-ASK ladder: electrode and screen", fontsize=10, loc="left", color=ink)
+    ax_l.legend(fontsize=8, frameon=False, loc="lower left")
+
+    for ax in (ax_t, ax_r, ax_l):
+        ax.grid(color=grid, lw=0.6, which="major"); ax.set_axisbelow(True)
+        ax.tick_params(colors=ink2, labelsize=9)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+    fig.suptitle(f"maXTouch response to the MSP430 switch levels, {meta['carrier_hz'] / 1e3:.1f} kHz square"
+                 + (f", {meta['condition']}" if meta.get("condition") else "")
+                 + (" - SIMULATED" if meta.get("simulated") else ""), x=0.01, ha="left", fontsize=12, color=ink)
+    fig.tight_layout()
+    fig.savefig(os.path.join(d, "result.png"), dpi=140)
+    plt.close(fig)
+
+
+def resp_synth(a):
+    """no hardware: a synthetic panel (carrier = scatter with a new phase per scan, a screen ladder that compresses a
+    little, the 4A leak, noise and drift), started at a random time after the prompt - tests the start search and
+    the analysis, not the panel"""
+    sched, cells, segs, rid = resp_schedule(a)
+    tot = resp_show(a, cells, segs, rid)
+    rng = np.random.default_rng(a.seed)
+    rate, lead = 130.0, a.lead
+    t_prompt = 1.7e9 + lead
+    t = 1.7e9 + np.cumsum(rng.uniform(0.8, 1.2, int((lead + a.start_window + tot + B.TAIL_S) * rate)) / rate)
+    tau = t_prompt + rng.uniform(1.0, a.start_window - 2.0)
+    ny = a.ny
+    prof = np.exp(-0.5 * ((np.arange(ny) - 5.0) / 1.3) ** 2)
+    screen = [0.0, -4.0, -11.0, -27.0]          # what the synthetic panel does (the E+ ladder is the template's)
+    lvl = np.full(len(t), np.nan)
+    i = np.floor((t - tau) / (RESP_STEP_US / 1e6)).astype(int)
+    ok = (i >= 0) & (i < len(cells))
+    lvl[ok] = [-1 if cells[c] is None else cells[c] for c in i[ok]]
+    amp = np.where(np.isnan(lvl) | (lvl < 0), 0.0, 1200 * 10 ** (np.take(screen, np.clip(np.nan_to_num(lvl), 0, 3).astype(int)) / 20))
+    X = (amp[:, None] * prof[None, :] * np.cos(rng.uniform(0, 2 * np.pi, len(t)))[:, None]
+         + rng.normal(0, 6, (len(t), ny)) + np.linspace(0, 8, len(t))[:, None])
+    X = np.round(X).astype(np.int16)
+    chip = types.SimpleNamespace(names=[f"Y{a.y0 + k}" for k in range(ny)], y0=a.y0, ny=ny, patch=None)
+    found, c, _ = resp_find_start(t, X, t_prompt, cells, a.ladder_db, a.start_window)
+    print(f"synthetic start {tau - t_prompt:.3f} s after the prompt; found {found - t_prompt:.3f} s "
+          f"({1e3 * (found - tau):+.0f} ms), correlation {c:.2f}; synthetic screen ladder {screen} dB")
+    a.out = a.out or tempfile.mkdtemp(prefix="msp_resp_synth_")
+    resp_save(a, t, X, resp_record_meta(a, cells, segs, rid, chip, {}, 0, t, dict(
+        split_tx=True, t_prompt=t_prompt, tau=found, start_corr=c, start_from="correlation", simulated=True,
+        true_tau=tau, synthetic_screen_db=screen)))
+
+
 _SHOW_PLAN = A.show_plan
 
 
@@ -683,8 +1130,9 @@ patch()
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("levels", "import-levels", "send", "plan", "run", "tx", "rx", "analyse", "synth"))
-    ap.add_argument("what", nargs="*", help="analyse: run folders (globs ok); import-levels: the line 'levels' printed")
+    ap.add_argument("cmd", choices=("levels", "import-levels", "send", "plan", "run", "tx", "rx", "analyse", "synth",
+                                    "resp-plan", "resp-tx", "resp-rx", "resp-run", "resp-analyse", "resp-synth"))
+    ap.add_argument("what", nargs="*", help="analyse / resp-analyse: run folders (globs ok); import-levels: the line 'levels' printed")
     ap.add_argument("--label", default="msp")
     ap.add_argument("--bitrates", default="30,60,90",
                     help="bit rates [bit/s] (default 30,60,90); 4-ASK symbol rate = rate / 2 (15 / 30 / 45 symbols/s)")
@@ -731,6 +1179,14 @@ def main():
     ap.add_argument("--start-window", type=float, default=10.0, help="rx: seconds after START TX NOW in which the TX laptop must start")
     ap.add_argument("--auto", action="store_true", help="tx / rx: only the first recording is started by hand")
     ap.add_argument("--gap", type=float, default=30.0, help="--auto: seconds between recordings (both laptops)")
+    ap.add_argument("--resp-hold", type=float, default=4.0, help="resp-*: seconds at each level (default 4)")
+    ap.add_argument("--resp-gap", type=float, default=2.0,
+                    help="resp-*: seconds with the carrier off the pin before / after each level (default 2)")
+    ap.add_argument("--resp-reps", type=int, default=2,
+                    help="resp-*: repetitions of MAX, MID, MIN, 4A (odd ones in reverse order; default 2)")
+    ap.add_argument("--resp-trim", type=float, default=0.5,
+                    help="resp-*: seconds left out at both ends of every level and gap (default 0.5)")
+    ap.add_argument("--top", type=int, default=4, help="resp-*: nodes in the headline rms (strongest at MAX; default 4)")
     MTX.add_hw_args(ap)
     a = ap.parse_args()
     if a.label and re.search(r"[^\w.-]", a.label):     # a '/' in the label made the file name a missing folder
@@ -751,6 +1207,19 @@ def main():
         import_levels(a); return
     if a.cmd == "send":
         send(a); return
+    if a.cmd.startswith("resp-"):
+        if a.cmd == "resp-analyse":
+            dirs = sorted({d for p in a.what for d in glob.glob(p) if os.path.exists(os.path.join(d, "meta.json"))})
+            if not dirs:
+                raise SystemExit("resp-analyse: give mspresp_<label>_<time> folders")
+            for d in dirs:
+                resp_analyse(d)
+            return
+        resolve_ladder(a, need=False)           # E+ levels for the record and the figure; the template of the search
+        dict(**{"resp-plan": lambda: resp_show(a, *resp_schedule(a)[1:]), "resp-tx": lambda: resp_tx(a),
+                "resp-rx": lambda: resp_rx(a), "resp-run": lambda: resp_run(a),
+                "resp-synth": lambda: resp_synth(a)})[a.cmd]()
+        return
     if a.cmd == "analyse":
         A.IGNORE_SYNC = a.ignore_sync
         dirs = sorted({d for p in a.what for d in glob.glob(p) if os.path.exists(os.path.join(d, "meta.json"))})
