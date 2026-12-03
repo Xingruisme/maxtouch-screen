@@ -939,6 +939,11 @@ def resp_analyse(d):
           + ("   ** SIMULATED, not a measurement **" if meta.get("simulated") else ""))
     print(f"start: {meta['start_from']}, correlation {meta['start_corr']:.2f}; nodes reported (strongest at MAX): "
           + ", ".join(names[j] for j in nodes))
+    lost = meta["start_from"] == "correlation" and meta["start_corr"] < 0.5
+    if lost:
+        print(f"  ** STAIRCASE NOT FOUND (correlation {meta['start_corr']:.2f} < 0.5): the windows below are placed at a "
+              "guess, so the numbers are NOT the response per level. Look at result.png: no on/off pattern = the panel "
+              "did not see the levels (TX not started, or a noise floor above the carrier) **")
     print(f"carrier off the pin (the gaps): {F:.2f} counts rms; first / last gap {offs[0]:.2f} / {offs[-1]:.2f}"
           + ("   ** the floor changed during the run **" if max(offs[0], offs[-1]) > 1.5 * max(min(offs[0], offs[-1]), 0.3)
              else ""))
@@ -981,11 +986,13 @@ def resp_analyse(d):
             for qn in ("rms", "mean"):
                 w.writerow([r["i"], r["rep"], "off" if r["level"] is None else RESP_NAME[r["level"]], qn]
                            + [f"{v:.3f}" for v in r[qn]])
-    json.dump(dict(nodes=[names[j] for j in nodes], off_counts=F, off_per_gap=offs, gain_counts_per_vpp=gain,
+    json.dump(dict(staircase_found=not lost, start_corr=meta["start_corr"], nodes=[names[j] for j in nodes], off_counts=F, off_per_gap=offs, gain_counts_per_vpp=gain,
                    levels=lv, screen_ladder_db=lad, ep_source=meta["ep_source"]),
               open(os.path.join(d, "result.json"), "w"), indent=1)
     resp_plot(d, meta, t, X, lv, nodes, F, gain)
     print(f"saved {os.path.relpath(d, HERE)}/ (response.csv, levels.csv, nodes.csv, result.json, result.png)")
+    if lost:
+        print("  ** (the numbers above are not a measurement of the levels - see the line STAIRCASE NOT FOUND) **")
 
 
 MIN_OVER_OFF = 2.0                              # a level counts for the linear fit from 6 dB over the off floor
@@ -1071,7 +1078,10 @@ def resp_plot(d, meta, t, X, lv, nodes, F, gain):
             ax.spines[sp].set_visible(False)
     fig.suptitle(f"maXTouch response to the MSP430 switch levels, {meta['carrier_hz'] / 1e3:.1f} kHz square"
                  + (f", {meta['condition']}" if meta.get("condition") else "")
-                 + (" - SIMULATED" if meta.get("simulated") else ""), x=0.01, ha="left", fontsize=12, color=ink)
+                 + (" - SIMULATED" if meta.get("simulated") else "")
+                 + (f" - STAIRCASE NOT FOUND (correlation {meta['start_corr']:.2f}), levels misplaced"
+                    if meta["start_from"] == "correlation" and meta["start_corr"] < 0.5 else ""),
+                 x=0.01, ha="left", fontsize=12, color="#c0392b" if meta["start_corr"] < 0.5 else ink)
     fig.tight_layout()
     fig.savefig(os.path.join(d, "result.png"), dpi=140)
     plt.close(fig)
