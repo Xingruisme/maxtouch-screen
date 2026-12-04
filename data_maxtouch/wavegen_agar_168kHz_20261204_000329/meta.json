@@ -1,12 +1,12 @@
 {
  "mode": "wavegen_response",
  "created": "20261204_000329",
- "freq_hz": 168000.0,
+ "freq_hz": 159000.0,
  "wave": "sine",
  "unit": "Vpp",
  "seconds": 5.0,
  "condition": "static",
- "note": null,
+ "note": "frequency corrected 2026-12-04 (user): generator at 159 kHz (--freq left at default 168e3); aborted run, off step only",
  "simulated": false,
  "names": [
   "Y0",
@@ -77,5 +77,6 @@
   "datadir": null,
   "out": null,
   "patch": null
- }
+ },
+ "freq_hz_recorded_as": 168000.0
 }

@@ -1,12 +1,12 @@
 {
  "mode": "wavegen_response",
  "created": "20261204_000835",
- "freq_hz": 168000.0,
+ "freq_hz": 159000.0,
  "wave": "sine",
  "unit": "Vpp",
  "seconds": 5.0,
  "condition": "static",
- "note": null,
+ "note": "frequency corrected 2026-12-04 (user): the generator was at 159 kHz; --freq was left at its default 168e3, so the folder name still says 168kHz",
  "simulated": false,
  "names": [
   "Y0",
@@ -203,5 +203,6 @@
   "datadir": null,
   "out": null,
   "patch": null
- }
+ },
+ "freq_hz_recorded_as": 168000.0
 }

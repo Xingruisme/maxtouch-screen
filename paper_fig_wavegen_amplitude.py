@@ -30,7 +30,8 @@ BLUE = PS.STYLE["ook"]["color"]                 # the paper's data blue
 
 TEAL = PS.STYLE["fsk"]["color"]
 RUN2 = ["wavegen_agar_168kHz_20261204_000835"]
-RUN_SETS = [("Run 1", W.RUNS, BLUE, "o"), ("Run 2", RUN2, TEAL, "s")]      # label, run folders, colour, marker
+RUN_SETS = [("168 kHz", W.RUNS, BLUE, "o"), ("159 kHz", RUN2, TEAL, "s")]   # label, run folders, colour, marker
+# run 2 was at 159 kHz (user, 2026-12-04; its meta.json said 168 kHz = the --freq default, corrected with a note)
 
 
 def data(runs=None):
