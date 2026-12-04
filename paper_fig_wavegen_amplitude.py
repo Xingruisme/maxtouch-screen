@@ -12,9 +12,11 @@ Vpp), each with its own fit through the origin - the two gains differ 2.7x, one 
 wavegen_agar_168kHz_20261204_000329 is left out: only its generator-off step was recorded, at 1525 counts (carrier on).
 
    python paper_fig_wavegen_amplitude.py
+   python paper_fig_wavegen_amplitude.py --today      the 2026-12-04 159 kHz runs alone, 0-3.3 Vpp
 Output: data_maxtouch/paper_fig_wavegen_amplitude/fig_wavegen_amplitude.{pdf,svg,png,csv}
 """
 import os
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
@@ -29,14 +31,19 @@ BLUE = PS.STYLE["ook"]["color"]                 # the paper's data blue
 
 
 TEAL = PS.STYLE["fsk"]["color"]
-RUN2 = ["wavegen_agar_168kHz_20261204_000835"]
+RUN2 = ["wavegen_agar_168kHz_20261204_000835", "wavegen_agar_168kHz_20261204_001553",
+        "wavegen_agar_168kHz_20261204_001754"]   # all 2026-12-04 runs at 159 kHz (folder names say 168kHz)
+AMAX = 3.3          # Vpp: plotted and fitted range (2026-12-04, user: "0-3.3 V"; the 5 and 6 Vpp points sit outside)
 RUN_SETS = [("168 kHz", W.RUNS, BLUE, "o"), ("159 kHz", RUN2, TEAL, "s")]   # label, run folders, colour, marker
 # run 2 was at 159 kHz (user, 2026-12-04; its meta.json said 168 kHz = the --freq default, corrected with a note)
 
 
-def data(runs=None):
-    """-> amplitudes [Vpp], rms response [counts], generator-off level F, net response, in-fit mask, gain [counts/Vpp]"""
+def data(runs=None, amax=None):
+    """-> amplitudes [Vpp], rms response [counts], generator-off level F, net response, in-fit mask, gain [counts/Vpp];
+    amax: only the amplitudes up to amax Vpp"""
     pts, F = W.load([os.path.join(W.D, r) for r in (runs or W.RUNS)])
+    if amax is not None:
+        pts = [p for p in pts if p[0] <= amax + 1e-9]
     a = np.array([p[0] for p in pts])
     y = np.array([p[1] for p in pts])
     net = np.sqrt(np.maximum(y ** 2 - F ** 2, 0))
@@ -63,7 +70,7 @@ def draw(ax, a, y, gain, scale=1.0, fit_ls="-", ms=3.4):
 
 def run_sets():
     """-> [(label, colour, marker, data(runs)), ...] for RUN_SETS"""
-    return [(lab, col, mk, data(runs)) for lab, runs, col, mk in RUN_SETS]
+    return [(lab, col, mk, data(runs, AMAX)) for lab, runs, col, mk in RUN_SETS]
 
 
 def draw_sets(ax, sets, scale=1.0, fit_ls=":", ms=3.4, xmax=3.3, ymax=4000):
@@ -93,7 +100,27 @@ def write_sets_csv(path, sets):
             f.write(f"{lab},off,{F:.3f},,,,\n")
 
 
+def main_today():
+    """today's 159 kHz runs alone, 0-3.3 Vpp, paper look -> fig_wavegen_amplitude_159k.*"""
+    sets = [s for s in run_sets() if s[0] == "159 kHz"]
+    plt.rcParams.update(PS.RC)
+    plt.rcParams.update({"axes.labelsize": 12, "xtick.labelsize": 11, "ytick.labelsize": 11, "legend.fontsize": 11})
+    fig, ax = PS.figure(2.7, 2.19)
+    ax.set_box_aspect(0.8)
+    a, y, F, net, clear, gain = sets[0][3]
+    draw_sets(ax, [("Measured", BLUE, "o", sets[0][3])], fit_ls="-")      # one run set: paper blue, black fit
+    ax.lines[0].set_color(PS.INK)
+    os.makedirs(OUT, exist_ok=True)
+    stem = os.path.join(OUT, "fig_wavegen_amplitude_159k")
+    PS.save(fig, stem)
+    write_sets_csv(stem + ".csv", sets)
+    a, y, F, net, clear, gain = sets[0][3]
+    print(f"159 kHz: {len(a)} amplitudes <= {AMAX} Vpp, fit {gain:.1f} counts per Vpp, off {F:.1f} -> {stem}.png")
+
+
 def main():
+    if "--today" in sys.argv:
+        return main_today()
     a, y, F, net, clear, gain = data()
 
     plt.rcParams.update(PS.RC)
