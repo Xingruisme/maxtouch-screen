@@ -1,0 +1,43 @@
+{
+ "kind": "record",
+ "session": "cap_sessions/cap2_20261205_013152",
+ "start": "2026-12-05T01:31:52",
+ "idn": "TEKTRONIX,DPO2014B,<serial>,CF:91.1CT FV:v1.52",
+ "resource": "USB0::1689::927::<serial>::0::INSTR",
+ "cap_f": 0.099,
+ "cap_ch": "CH2",
+ "volts_div": 0.05,
+ "sec_div": 0.01,
+ "interval_s": 0.1,
+ "level_at_start_V": 3.5953,
+ "info_bits": 34,
+ "args": {
+  "cmd": "record",
+  "cap_f": 0.099,
+  "label": "cap2",
+  "cap_ch": 2,
+  "volts_div": 0.05,
+  "sec_div": 0.01,
+  "interval": 0.1,
+  "trigger_log": null,
+  "settle": 0.3,
+  "info_bits": 34,
+  "outdir": "cap_sessions",
+  "resource": null,
+  "sim": false
+ },
+ "channel": {
+  "volt_per_div": "50.0000E-3",
+  "position_div": "0.0E+0",
+  "offset_V": "3.4452",
+  "coupling": "DC",
+  "probe_gain": "100.0000E-3"
+ },
+ "stop": "2026-12-05T01:36:59",
+ "stop_reason": "user",
+ "t0_unix": 1796452314.4030232,
+ "t_end_unix": 1796452619.8440804,
+ "samples_ok": 2488,
+ "errors": 0,
+ "recentred": 11
+}

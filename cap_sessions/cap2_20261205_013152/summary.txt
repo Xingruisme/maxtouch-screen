@@ -1,0 +1,8 @@
+cap2_20261205_013152: 2488 samples over 305.3 s, capacitor 3.604 -> 2.357 V, C = 0.099 F
+frames: msp_frame_trigger log mspframe_cap2_20261205_013307.json
+  frame 1 at 102.0 s (1.7 s): drop 7.12 +- 0.70 mV  ->  1.736 +- 0.170 mJ  (-0.410 mJ above idle), mean 0.41 mA, idle 0.51 / 0.30 mA, 51 uJ per info bit
+  frame 2 at 137.9 s (1.7 s): drop 5.40 +- 0.36 mV  ->  1.267 +- 0.084 mJ  (0.469 mJ above idle), mean 0.31 mA, idle 0.20 / 0.14 mA, 37 uJ per info bit
+  frame 3 at 167.7 s (1.7 s): drop 0.48 +- 0.61 mV  ->  0.112 +- 0.142 mJ  (-0.518 mJ above idle), mean 0.03 mA, idle 0.16 / -0.17 mA, 3 uJ per info bit
+  frame 4 at 211.3 s (1.7 s): drop 2.01 +- 0.44 mV  ->  0.463 +- 0.102 mJ  (-0.024 mJ above idle), mean 0.12 mA, idle 0.12 / -0.03 mA, 14 uJ per info bit
+  frame 5 at 261.7 s (1.7 s): drop 6.49 +- 1.92 mV  ->  1.477 +- 0.438 mJ  (1.582 mJ above idle), mean 0.38 mA, idle -0.03 / -0.33 mA, 43 uJ per info bit
+mean over 5 frame(s): 1.011 mJ per frame, 0.220 mJ above idle
