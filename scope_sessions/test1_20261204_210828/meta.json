@@ -1,0 +1,47 @@
+{
+ "session": "scope_sessions/test1_20261204_210828",
+ "start": "2026-12-04T21:08:28",
+ "idn": "TEKTRONIX,DPO2014B,<serial>,CF:91.1CT FV:v1.52",
+ "resource": "USB0::1689::927::<serial>::0::INSTR",
+ "args": {
+  "ch": [
+   1
+  ],
+  "meas": "PK2PK,RMS,MEAN,FREQ",
+  "interval": 1.0,
+  "wave_every": 1,
+  "points": 0,
+  "single": false,
+  "trigger_wait": 5.0,
+  "duration": 0,
+  "name": "test1",
+  "outdir": "scope_sessions",
+  "resource": null,
+  "sim": false,
+  "export": null
+ },
+ "record_length": 100000,
+ "wave_points": 100000,
+ "horizontal": {
+  "sec_per_div": "100.0000E-9",
+  "sample_rate": "1.0000E+9"
+ },
+ "acquire_mode": "SAM",
+ "trigger_mode": "AUTO",
+ "channels": {
+  "CH1": {
+   "volt_per_div": "10.0000",
+   "position_div": "120.0000E-3",
+   "offset_V": "0.0E+0",
+   "coupling": "DC",
+   "probe_gain": "100.0000E-3"
+  }
+ },
+ "stop": "2026-12-04T21:12:41",
+ "stop_reason": "user",
+ "records": 172,
+ "waveforms": 172,
+ "errors": 0,
+ "no_trigger": 0,
+ "duration_s": 251.46
+}
