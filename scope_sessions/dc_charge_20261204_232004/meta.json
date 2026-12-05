@@ -1,0 +1,58 @@
+{
+ "session": "scope_sessions/dc_charge_20261204_232004",
+ "start": "2026-12-04T23:20:04",
+ "idn": "TEKTRONIX,DPO2014B,<serial>,CF:91.1CT FV:v1.52",
+ "resource": "USB0::1689::927::<serial>::0::INSTR",
+ "args": {
+  "ch": [
+   1,
+   2
+  ],
+  "meas": "MEAN,PK2PK",
+  "interval": 1.0,
+  "wave_every": 0,
+  "points": 0,
+  "single": false,
+  "trigger_wait": 5.0,
+  "duration": 0,
+  "name": "dc_charge",
+  "outdir": "scope_sessions",
+  "resource": null,
+  "sim": false,
+  "export": null
+ },
+ "record_length": 125000,
+ "wave_points": 125000,
+ "horizontal": {
+  "sec_per_div": "10.0000E-3",
+  "sample_rate": "1.2500E+6"
+ },
+ "acquire_mode": "SAM",
+ "trigger_mode": "AUTO",
+ "channels": {
+  "CH1": {
+   "volt_per_div": "50.0000",
+   "position_div": "760.0000E-3",
+   "offset_V": "0.0E+0",
+   "coupling": "DC",
+   "probe_gain": "100.0000E-3"
+  },
+  "CH2": {
+   "volt_per_div": "50.0000",
+   "position_div": "0.0E+0",
+   "offset_V": "0.0E+0",
+   "coupling": "DC",
+   "probe_gain": "100.0000E-3"
+  }
+ },
+ "stop": "2026-12-04T23:23:52",
+ "stop_reason": "user",
+ "records": 227,
+ "missing_rows": 0,
+ "gaps": 0,
+ "reconnects": 0,
+ "waveforms": 0,
+ "errors": 0,
+ "no_trigger": 0,
+ "duration_s": 226.36
+}
